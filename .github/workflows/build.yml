@@ -1,4 +1,3 @@
-
 name: CypherStudio Build
 
 on:
@@ -20,6 +19,15 @@ jobs:
 
       - name: Build Windows app
         run: dotnet build windows/CypherStudio/CypherStudio.csproj -c Release
+
+      - name: Download FFmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "$env:RUNNER_TEMP\ffmpeg.zip"
+          Expand-Archive -Path "$env:RUNNER_TEMP\ffmpeg.zip" -DestinationPath "$env:RUNNER_TEMP\ffmpeg" -Force
+          $ffmpeg = Get-ChildItem "$env:RUNNER_TEMP\ffmpeg" -Filter ffmpeg.exe -Recurse | Select-Object -First 1
+          if (-not $ffmpeg) { throw "ffmpeg.exe was not found in the downloaded archive." }
+          Copy-Item $ffmpeg.FullName "windows/CypherStudio/bin/Release/net8.0-windows/ffmpeg.exe" -Force
 
       - name: Upload Windows app
         uses: actions/upload-artifact@v4
