@@ -21,6 +21,12 @@ jobs:
       - name: Build Windows app
         run: dotnet build windows/CypherStudio/CypherStudio.csproj -c Release
 
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows-Build
+          path: windows/CypherStudio/bin/Release/net8.0-windows/
+
   android:
     runs-on: ubuntu-latest
     steps:
@@ -44,3 +50,9 @@ jobs:
       - name: Build Android app
         working-directory: android
         run: gradle assembleDebug
+
+      - name: Upload Android app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-Build
+          path: android/app/build/outputs/apk/debug/app-debug.apk
