@@ -15,11 +15,11 @@
       </Border>
       <Border Grid.Row="0" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="10" Margin="8,0,0,8" Padding="12">
         <StackPanel><TextBlock Text="PHONE CONNECTION" FontWeight="SemiBold" Margin="0,0,0,10"/>
-          <TextBlock Text="Phone camera streaming is not included in this MVP."/>
-          
-          <Button Content="CAMERA STREAM NOT INCLUDED IN MVP" IsEnabled="False" HorizontalAlignment="Left"/>
+          <TextBlock Text="Phone hotspot IP address" Foreground="#9BA7B5"/>
+          <TextBox x:Name="PhoneIpBox" Text="10.235.110.187" Margin="0,4,0,8"/>
+          <Button x:Name="ConnectPhoneButton" Content="CONNECT PHONE CAMERA" Click="ConnectPhone_Click" HorizontalAlignment="Left"/>
           <TextBlock x:Name="PhoneStatus" Text="Not connected" Foreground="#F2C879" Margin="4,8"/>
-          <TextBlock Text="Both devices must be on the same Wi-Fi network." TextWrapping="Wrap" Foreground="#9BA7B5"/>
+          <TextBlock Text="PC must stay connected to the phone's mobile hotspot." TextWrapping="Wrap" Foreground="#9BA7B5"/>
         </StackPanel>
       </Border>
       <Border Grid.Row="1" Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="10" Margin="0,8,8,0" Padding="12">
@@ -44,6 +44,6 @@
         </StackPanel>
       </Border>
     </Grid>
-    <TextBlock Grid.Row="2" Text="MVP: PC screen recording only. Android companion shows permissions/network info; camera streaming, phone control/audio/screen, sync and TikTok export are not included." Foreground="#E8B86D" TextWrapping="Wrap" Margin="4,14,4,0"/>
+    <TextBlock Grid.Row="2" Text="Phone camera stream uses the local hotspot network. Keep the Android app open while connected." Foreground="#9BA7B5" TextWrapping="Wrap" Margin="4,14,4,0"/>
   </Grid>
 </Window>
