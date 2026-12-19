@@ -1,49 +1,46 @@
-name: Build Cypher Studio
+
+name: CypherStudio Build
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Publish Windows app
-        shell: pwsh
-        run: dotnet publish windows/CypherStudio/CypherStudio.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
-      - name: Download FFmpeg
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip ffmpeg-unpack
-          $exe = Get-ChildItem ffmpeg-unpack -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-          Copy-Item $exe.FullName publish/ffmpeg.exe
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CypherStudio-Windows
-          path: publish/**
-          if-no-files-found: error
+
+      - name: Build Windows app
+        run: dotnet build windows/CypherStudio/CypherStudio.csproj -c Release
 
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build companion APK
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Android app
         working-directory: android
         run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CypherStudio-Android
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
