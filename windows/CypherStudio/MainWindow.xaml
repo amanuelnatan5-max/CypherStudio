@@ -1,0 +1,49 @@
+<Window x:Class="CypherStudio.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CYPHER STUDIO" Height="760" Width="1180" MinHeight="650" MinWidth="980" Background="{StaticResource Bg}" Foreground="White">
+  <Grid Margin="18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,16">
+      <StackPanel><TextBlock Text="CYPHER STUDIO" FontSize="25" FontWeight="Bold" Foreground="{StaticResource Accent}"/><TextBlock Text="LOCAL RECORDING WORKSPACE" Foreground="#9BA7B5" FontSize="11"/></StackPanel>
+      <TextBlock DockPanel.Dock="Right" Text="MVP • Windows + Android" VerticalAlignment="Center" Foreground="#9BA7B5"/>
+    </DockPanel>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Border Grid.Row="0" Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="10" Margin="0,0,8,8" Padding="12">
+        <DockPanel><TextBlock DockPanel.Dock="Top" Text="ANDROID CAMERA • LIVE PREVIEW" FontWeight="SemiBold" Margin="0,0,0,10"/>
+          <Border Background="#080A0D" CornerRadius="6"><Image x:Name="CameraPreview" Stretch="Uniform"/></Border>
+        </DockPanel>
+      </Border>
+      <Border Grid.Row="0" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="10" Margin="8,0,0,8" Padding="12">
+        <StackPanel><TextBlock Text="PHONE CONNECTION" FontWeight="SemiBold" Margin="0,0,0,10"/>
+          <TextBlock Text="Phone camera streaming is not included in this MVP."/>
+          
+          <Button Content="CAMERA STREAM NOT INCLUDED IN MVP" IsEnabled="False" HorizontalAlignment="Left"/>
+          <TextBlock x:Name="PhoneStatus" Text="Not connected" Foreground="#F2C879" Margin="4,8"/>
+          <TextBlock Text="Both devices must be on the same Wi-Fi network." TextWrapping="Wrap" Foreground="#9BA7B5"/>
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="1" Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="10" Margin="0,8,8,0" Padding="12">
+        <StackPanel><TextBlock Text="PC SCREEN CAPTURE" FontWeight="SemiBold"/>
+          <TextBlock Text="Captures the primary Windows display at 20 FPS using FFmpeg gdigrab." Foreground="#9BA7B5" TextWrapping="Wrap" Margin="0,8"/>
+          <TextBlock Text="Capture status" Foreground="#9BA7B5"/>
+          <TextBlock x:Name="CaptureStatus" Text="Ready" FontSize="18" Foreground="{StaticResource Accent}"/>
+          <TextBlock Text="Recording folder" Margin="0,12,0,0"/>
+          <TextBox x:Name="FolderPath" IsReadOnly="True"/>
+          <Button Content="CHOOSE FOLDER" Click="ChooseFolder_Click" HorizontalAlignment="Left"/>
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="10" Margin="8,8,0,0" Padding="12">
+        <StackPanel><TextBlock Text="RECORDING" FontWeight="SemiBold"/>
+          <TextBlock x:Name="TimerText" Text="00:00:00" FontSize="36" FontWeight="Light" Margin="0,16"/>
+          <TextBlock Text="PC screen recording • MP4 / H.264" Foreground="#9BA7B5"/>
+          <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+            <Button x:Name="RecordButton" Content="●  RECORD" Background="#A93242" Click="Record_Click"/>
+            <Button x:Name="StopButton" Content="■  STOP" Click="Stop_Click" IsEnabled="False"/>
+          </StackPanel>
+          <TextBlock x:Name="MessageText" Text="Ready. Connect the phone camera if needed." TextWrapping="Wrap" Foreground="#9BA7B5" Margin="4,12"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <TextBlock Grid.Row="2" Text="MVP: PC screen recording only. Android companion shows permissions/network info; camera streaming, phone control/audio/screen, sync and TikTok export are not included." Foreground="#E8B86D" TextWrapping="Wrap" Margin="4,14,4,0"/>
+  </Grid>
+</Window>

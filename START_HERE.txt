@@ -1,0 +1,17 @@
+CYPHER STUDIO — START HERE
+
+1. Upload every file in this repository to a new GitHub repository.
+2. On GitHub, click the Actions tab.
+3. If asked, click “I understand my workflows, go ahead and enable them”.
+4. Click “Build Cypher Studio” on the left.
+5. Click “Run workflow”, then the green “Run workflow” button.
+6. Wait until the run finishes with a green check.
+7. Open that run and scroll to Artifacts.
+8. Download CypherStudio-Windows and CypherStudio-Android.
+9. Extract the Windows ZIP. Double-click CypherStudio.exe.
+10. Install the APK on your Samsung phone. Open it and allow camera access.
+11. Keep both devices on the same Wi-Fi network.
+12. The phone companion currently verifies installation, permissions, and local network information only.
+
+IMPORTANT:
+This MVP records the PC screen. The Android companion currently shows permission and network information only; it does not stream video yet. Remote control, phone microphone/screen recording, synchronization, and TikTok export are not implemented. See README.md.
