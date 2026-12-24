@@ -847,7 +847,7 @@ public class MainActivity extends Activity {
     private void chooseBackupFile() {
         Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         open.addCategory(Intent.CATEGORY_OPENABLE);
-        open.setType("application/json");
+        open.setType("*/*");
         startActivityForResult(open, REQUEST_RESTORE_BACKUP);
     }
 
@@ -858,48 +858,103 @@ public class MainActivity extends Activity {
              BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             StringBuilder raw = new StringBuilder();
             String line;
-            while ((line = reader.readLine()) != null) raw.append(line);
-            JSONObject backup = new JSONObject(raw.toString());
-            if (!"project-01-english-365-backup".equals(backup.optString("format"))) {
-                Toast.makeText(this, "That file is not a Project 01 backup.", Toast.LENGTH_LONG).show();
+            while ((line = reader.readLine()) != null) raw.append(line).append('\n');
+            String content = raw.toString();
+            JSONObject records = null;
+            try {
+                JSONObject backup = new JSONObject(content);
+                if ("project-01-english-365-backup".equals(backup.optString("format"))) {
+                    records = backup.getJSONObject("records");
+                }
+            } catch (JSONException ignored) { }
+            if (records == null) records = parseCsvBackup(content);
+            if (records == null || records.length() == 0) {
+                Toast.makeText(this, "That file is not a supported Project 01 backup.", Toast.LENGTH_LONG).show();
                 return;
             }
-            JSONObject records = backup.getJSONObject("records");
-            new AlertDialog.Builder(this)
-                    .setTitle("Restore progress backup?")
-                    .setMessage("Matching day records will be replaced by the backup. Other saved days will remain unchanged. The content plan will not be changed.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Restore", (dialog, which) -> {
-                        int restored = 0;
-                        java.util.Iterator<String> keys = records.keys();
-                        while (keys.hasNext()) {
-                            String key = keys.next();
-                            int dayNumber = integer(key);
-                            if (dayNumber < 1 || dayNumber > 365) continue;
-                            JSONObject item = records.optJSONObject(key);
-                            if (item == null) continue;
-                            DayState state = new DayState();
-                            state.practice = item.optBoolean("practice", false);
-                            state.published = item.optBoolean("published", false);
-                            state.url = item.optString("url", "");
-                            state.score = Math.max(0, Math.min(5, item.optInt("score", 0)));
-                            state.mistake = item.optString("mistake", "");
-                            state.learned = item.optString("learned", "");
-                            state.next = item.optString("next", "");
-                            state.notes = item.optString("notes", "");
-                            states.put(dayNumber, state);
-                            restored++;
-                        }
-                        saveStates();
-                        openedDay = null;
-                        activeTab = "progress";
-                        buildNav();
-                        animateToTab("progress");
-                        Toast.makeText(this, restored + " day records restored.", Toast.LENGTH_LONG).show();
-                    }).show();
+            confirmRestoreBackup(records);
         } catch (Exception e) {
             Toast.makeText(this, "Could not read that backup file.", Toast.LENGTH_LONG).show();
         }
+    }
+
+    private JSONObject parseCsvBackup(String content) {
+        try {
+            String[] lines = content.split("\\r?\\n");
+            if (lines.length < 2) return null;
+            List<String> header = parseCsvLine(lines[0]);
+            int dayCol = header.indexOf("Day");
+            int practiceCol = header.indexOf("Practice Completed");
+            int publishedCol = header.indexOf("Video Published");
+            int urlCol = header.indexOf("Video URL");
+            int scoreCol = header.indexOf("Performance Score");
+            int mistakeCol = header.indexOf("Biggest Mistake");
+            int learnedCol = header.indexOf("What I Learned");
+            int nextCol = header.indexOf("Next Improvement");
+            int notesCol = header.indexOf("Notes");
+            if (dayCol < 0 || practiceCol < 0 || publishedCol < 0) return null;
+
+            JSONObject records = new JSONObject();
+            for (int i = 1; i < lines.length; i++) {
+                if (lines[i].trim().isEmpty()) continue;
+                List<String> cells = parseCsvLine(lines[i]);
+                if (dayCol >= cells.size()) continue;
+                int dayNumber = integer(cells.get(dayCol));
+                if (dayNumber < 1 || dayNumber > 365) continue;
+                JSONObject item = new JSONObject();
+                item.put("practice", csvCell(cells, practiceCol).equalsIgnoreCase("true"));
+                item.put("published", csvCell(cells, publishedCol).equalsIgnoreCase("true"));
+                item.put("url", csvCell(cells, urlCol));
+                item.put("score", Math.max(0, Math.min(5, integer(csvCell(cells, scoreCol)))));
+                item.put("mistake", csvCell(cells, mistakeCol));
+                item.put("learned", csvCell(cells, learnedCol));
+                item.put("next", csvCell(cells, nextCol));
+                item.put("notes", csvCell(cells, notesCol));
+                records.put(String.valueOf(dayNumber), item);
+            }
+            return records;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String csvCell(List<String> cells, int index) {
+        return index >= 0 && index < cells.size() ? cells.get(index) : "";
+    }
+
+    private void confirmRestoreBackup(JSONObject records) {
+        new AlertDialog.Builder(this)
+                .setTitle("Restore progress backup?")
+                .setMessage("Matching day records will be replaced by the backup. Other saved days will remain unchanged. The original 365-day content plan will not be changed.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Restore", (dialog, which) -> {
+                    int restored = 0;
+                    java.util.Iterator<String> keys = records.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        int dayNumber = integer(key);
+                        if (dayNumber < 1 || dayNumber > 365) continue;
+                        JSONObject item = records.optJSONObject(key);
+                        if (item == null) continue;
+                        DayState state = new DayState();
+                        state.practice = item.optBoolean("practice", false);
+                        state.published = item.optBoolean("published", false);
+                        state.url = item.optString("url", "");
+                        state.score = Math.max(0, Math.min(5, item.optInt("score", 0)));
+                        state.mistake = item.optString("mistake", "");
+                        state.learned = item.optString("learned", "");
+                        state.next = item.optString("next", "");
+                        state.notes = item.optString("notes", "");
+                        states.put(dayNumber, state);
+                        restored++;
+                    }
+                    saveStates();
+                    openedDay = null;
+                    activeTab = "progress";
+                    buildNav();
+                    animateToTab("progress");
+                    Toast.makeText(this, restored + " day records restored.", Toast.LENGTH_LONG).show();
+                }).show();
     }
 
     private void exportBackupJson() {
