@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private LinearLayout navBar;
     private String activeTab = "calendar";
     private Day openedDay;
+    private int selectedMonth = 0; // January 2027 is Day 1 of the plan.
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -223,70 +224,180 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         LinearLayout body = pageColumn();
+        body.setPadding(dp(14), dp(16), dp(14), dp(24));
         scroll.addView(body);
 
         body.addView(kicker("PROJECT 01  /  ENGLISH 365"));
-        body.addView(text("Your year. Your record.", 29, TEXT, true), topParams(5));
-        body.addView(text("One day at a time. No scripts. Real progress.", 14, MUTED, false), topParams(5));
-        body.addView(spacer(18));
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(text("2027", 34, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+        titleRow.addView(pill("365 DAYS", CYAN));
+        body.addView(titleRow, topParams(3));
+        body.addView(text("Your content plan, mapped to the calendar year.", 14, MUTED, false), topParams(3));
 
-        int practiced = countPractice();
-        int published = countPublished();
         LinearLayout summary = cardColumn();
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(text(practiced + " / 365", 25, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(text(published + " videos", 14, CYAN, true));
-        summary.addView(row);
-        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(365);
-        bar.setProgress(practiced);
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
-        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(LINE));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(7));
-        bp.topMargin = dp(13);
-        summary.addView(bar, bp);
-        body.addView(summary, topParams(0));
+        LinearLayout summaryRow = new LinearLayout(this);
+        summaryRow.setGravity(Gravity.CENTER_VERTICAL);
+        summaryRow.addView(text(countPractice() + " / 365 practiced", 17, TEXT, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        summaryRow.addView(text(countPublished() + " published", 13, CYAN, true));
+        summary.addView(summaryRow);
+        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(365);
+        progress.setProgress(countPractice());
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(LINE));
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, dp(6));
+        progressParams.topMargin = dp(12);
+        summary.addView(progress, progressParams);
+        body.addView(summary, topParams(14));
 
-        body.addView(sectionLabel("THE CALENDAR", "Tap any day to open its challenge."));
-        if (days.isEmpty()) body.addView(text("The calendar could not be loaded.", 16, MUTED, false));
+        LinearLayout monthHeader = new LinearLayout(this);
+        monthHeader.setGravity(Gravity.CENTER_VERTICAL);
+        monthHeader.setPadding(dp(2), dp(14), dp(2), dp(10));
 
-        for (int week = 1; week <= 52; week++) {
-            LinearLayout weekCard = cardColumn();
-            LinearLayout weekHead = new LinearLayout(this);
-            weekHead.setGravity(Gravity.CENTER_VERTICAL);
-            weekHead.addView(text(String.format(Locale.US, "WEEK %02d", week), 12, ACCENT, true),
-                    new LinearLayout.LayoutParams(0, -2, 1));
-            int start = (week - 1) * 7 + 1;
-            int end = Math.min(week * 7, 365);
-            weekHead.addView(text(String.format(Locale.US, "%03d–%03d", start, end), 11, MUTED, false));
-            weekCard.addView(weekHead);
+        TextView previous = text("‹", 31, selectedMonth == 0 ? MUTED : ACCENT, true);
+        previous.setGravity(Gravity.CENTER);
+        previous.setBackground(round(PANEL_ALT, dp(13), LINE, dp(1)));
+        monthHeader.addView(previous, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        previous.setEnabled(selectedMonth > 0);
+        previous.setOnClickListener(v -> {
+            if (selectedMonth > 0) {
+                selectedMonth--;
+                animateToTab("calendar");
+            }
+        });
 
-            LinearLayout daysRow = new LinearLayout(this);
-            daysRow.setOrientation(LinearLayout.HORIZONTAL);
-            daysRow.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams rowp = new LinearLayout.LayoutParams(-1, dp(54));
-            rowp.topMargin = dp(12);
-            for (int n = start; n <= end; n++) {
-                final int dayNo = n;
-                DayState state = stateFor(n);
-                int tileColor = state.published ? 0xFF12332F : (state.practice ? 0xFF202A49 : PANEL_ALT);
-                int tileTextColor = state.published ? CYAN : (state.practice ? ACCENT : TEXT);
-                TextView tile = text(String.format(Locale.US, "%02d", n), 13, tileTextColor, true);
+        LinearLayout monthTitle = new LinearLayout(this);
+        monthTitle.setOrientation(LinearLayout.VERTICAL);
+        monthTitle.setGravity(Gravity.CENTER);
+        TextView monthName = text(monthName(selectedMonth).toUpperCase(Locale.US), 17, TEXT, true);
+        monthName.setGravity(Gravity.CENTER);
+        TextView monthSub = text("2027  ·  DAY " + String.format(Locale.US, "%03d", firstPlanDayOfMonth(selectedMonth)),
+                10, MUTED, true);
+        monthSub.setGravity(Gravity.CENTER);
+        monthTitle.addView(monthName);
+        monthTitle.addView(monthSub, topParams(2));
+        monthHeader.addView(monthTitle, new LinearLayout.LayoutParams(0, -2, 1));
+
+        TextView next = text("›", 31, selectedMonth == 11 ? MUTED : ACCENT, true);
+        next.setGravity(Gravity.CENTER);
+        next.setBackground(round(PANEL_ALT, dp(13), LINE, dp(1)));
+        monthHeader.addView(next, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        next.setEnabled(selectedMonth < 11);
+        next.setOnClickListener(v -> {
+            if (selectedMonth < 11) {
+                selectedMonth++;
+                animateToTab("calendar");
+            }
+        });
+        body.addView(monthHeader);
+
+        LinearLayout weekdayRow = new LinearLayout(this);
+        String[] weekdays = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+        for (String weekday : weekdays) {
+            TextView label = text(weekday, 10, MUTED, true);
+            label.setGravity(Gravity.CENTER);
+            weekdayRow.addView(label, new LinearLayout.LayoutParams(0, dp(28), 1));
+        }
+        body.addView(weekdayRow);
+
+        java.util.Calendar month = new java.util.GregorianCalendar(2027, selectedMonth, 1);
+        int offset = month.get(java.util.Calendar.DAY_OF_WEEK) - 1;
+        int daysInMonth = month.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        int rows = (offset + daysInMonth + 6) / 7;
+        LinearLayout calendarGrid = new LinearLayout(this);
+        calendarGrid.setOrientation(LinearLayout.VERTICAL);
+        calendarGrid.setPadding(0, dp(4), 0, dp(4));
+
+        for (int row = 0; row < rows; row++) {
+            LinearLayout week = new LinearLayout(this);
+            week.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 7; col++) {
+                int cell = row * 7 + col;
+                int date = cell - offset + 1;
+                if (date < 1 || date > daysInMonth) {
+                    View blank = new View(this);
+                    LinearLayout.LayoutParams blankParams = new LinearLayout.LayoutParams(0, dp(57), 1);
+                    blankParams.setMargins(dp(2), dp(2), dp(2), dp(2));
+                    week.addView(blank, blankParams);
+                    continue;
+                }
+
+                java.util.Calendar dateCalendar = new java.util.GregorianCalendar(2027, selectedMonth, date);
+                final int planDay = dateCalendar.get(java.util.Calendar.DAY_OF_YEAR);
+                DayState state = stateFor(planDay);
+                boolean isPublished = state.published;
+                boolean isPracticed = state.practice;
+                int tileBackground = isPublished ? 0xFF12332F : (isPracticed ? 0xFF202A49 : PANEL);
+                int tileStroke = isPublished ? 0xFF317F70 : (isPracticed ? 0xFF5268A8 : LINE);
+                int tileText = isPublished ? CYAN : (isPracticed ? ACCENT : TEXT);
+
+                LinearLayout tile = new LinearLayout(this);
+                tile.setOrientation(LinearLayout.VERTICAL);
                 tile.setGravity(Gravity.CENTER);
-                tile.setBackground(round(tileColor, dp(12), state.practice || state.published ? 0xFF40517A : LINE, dp(1)));
+                tile.setBackground(round(tileBackground, dp(12), tileStroke, dp(1)));
                 tile.setClickable(true);
                 tile.setFocusable(true);
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1);
-                tp.setMargins(dp(2), 0, dp(2), 0);
-                daysRow.addView(tile, tp);
-                tile.setOnClickListener(v -> openDay(dayNo));
+                TextView dateNumber = text(String.valueOf(date), 16, tileText, true);
+                dateNumber.setGravity(Gravity.CENTER);
+                TextView dayNumber = text("D" + String.format(Locale.US, "%03d", planDay), 8, MUTED, true);
+                dayNumber.setGravity(Gravity.CENTER);
+                tile.addView(dateNumber);
+                tile.addView(dayNumber);
+                tile.setContentDescription(monthName(selectedMonth) + " " + date + ", 2027, plan day " + planDay);
+                tile.setOnClickListener(v -> openDay(planDay));
+
+                LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(0, dp(57), 1);
+                tileParams.setMargins(dp(2), dp(2), dp(2), dp(2));
+                week.addView(tile, tileParams);
             }
-            weekCard.addView(daysRow, rowp);
-            body.addView(weekCard, topParams(10));
+            calendarGrid.addView(week, new LinearLayout.LayoutParams(-1, -2));
         }
-        body.addView(spacer(20));
+        body.addView(calendarGrid);
+
+        LinearLayout legend = new LinearLayout(this);
+        legend.setGravity(Gravity.CENTER_VERTICAL);
+        legend.setPadding(dp(3), dp(10), dp(3), 0);
+        legend.addView(legendDot(ACCENT));
+        legend.addView(text("Practice", 11, MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        legend.addView(legendDot(CYAN));
+        legend.addView(text("Published", 11, MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        legend.addView(legendDot(LINE));
+        legend.addView(text("Not started", 11, MUTED, false));
+        body.addView(legend);
+
+        body.addView(sectionLabel("THE PLAN", "Tap any date to open that exact day's challenge and tracker."));
+        body.addView(text("January 1, 2027 = Day 1  ·  December 31, 2027 = Day 365",
+                12, MUTED, false));
         return scroll;
+    }
+
+    private String monthName(int month) {
+        String[] names = {"January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"};
+        return names[Math.max(0, Math.min(11, month))];
+    }
+
+    private int firstPlanDayOfMonth(int month) {
+        return new java.util.GregorianCalendar(2027, month, 1).get(java.util.Calendar.DAY_OF_YEAR);
+    }
+
+    private View legendDot(int color) {
+        TextView dot = text("●", 11, color, true);
+        dot.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.leftMargin = dp(7);
+        p.rightMargin = dp(5);
+        dot.setLayoutParams(p);
+        return dot;
+    }
+
+    private String formattedPlanDate(int dayNumber) {
+        java.util.Calendar date = new java.util.GregorianCalendar(2027, java.util.Calendar.JANUARY, 1);
+        date.add(java.util.Calendar.DAY_OF_YEAR, Math.max(0, dayNumber - 1));
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.US);
+        return format.format(date.getTime());
     }
 
     private void openDay(int number) {
@@ -317,7 +428,8 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> { openedDay = null; renderCalendar(); });
         body.addView(back, topParams(0));
 
-        body.addView(kicker(String.format(Locale.US, "DAY %03d  /  WEEK %02d", d.number, d.week)), topParams(16));
+        body.addView(text(formattedPlanDate(d.number), 14, CYAN, true), topParams(16));
+        body.addView(kicker(String.format(Locale.US, "DAY %03d  /  WEEK %02d", d.number, d.week)), topParams(5));
         body.addView(text(d.theme, 14, ACCENT, true), topParams(7));
         body.addView(text(d.mission, 25, TEXT, true), topParams(8));
 
