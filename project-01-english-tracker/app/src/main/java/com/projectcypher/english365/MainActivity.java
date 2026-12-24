@@ -866,7 +866,7 @@ public class MainActivity extends Activity {
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("application/json");
         send.putExtra(Intent.EXTRA_SUBJECT, "Project 01 English 365 — Progress Backup");
-        send.putExtra(Intent.EXTRA_TEXT, backup.toString(2));
+        send.putExtra(Intent.EXTRA_TEXT, backup.toString());
         startActivity(Intent.createChooser(send, "Save your progress backup"));
     }
 
