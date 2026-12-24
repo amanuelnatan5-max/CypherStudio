@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     private static final int LINE = 0xFF2A3856;
     private static final String PREFS = "project_01_tracker";
     private static final String STATE_KEY = "daily_records_v1";
+    private static final int REQUEST_RESTORE_BACKUP = 77;
 
     private final List<Day> days = new ArrayList<>();
     private final Map<Integer, DayState> states = new HashMap<>();
@@ -804,6 +805,9 @@ public class MainActivity extends Activity {
         backup.addView(backupButton, topParams(14));
         backupButton.setOnClickListener(v -> exportBackupJson());
         body.addView(backup, topParams(12));
+        TextView restoreButton = actionButton("RESTORE JSON BACKUP", ACCENT);
+        backup.addView(restoreButton, topParams(8));
+        restoreButton.setOnClickListener(v -> chooseBackupFile());
 
         LinearLayout reset = cardColumn();
         reset.addView(text("Reset tracker data", 18, TEXT, true));
@@ -838,6 +842,64 @@ public class MainActivity extends Activity {
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, value));
         Toast.makeText(this, label + " copied.", Toast.LENGTH_SHORT).show();
+    }
+
+    private void chooseBackupFile() {
+        Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        open.addCategory(Intent.CATEGORY_OPENABLE);
+        open.setType("application/json");
+        startActivityForResult(open, REQUEST_RESTORE_BACKUP);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_RESTORE_BACKUP || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try (InputStream in = getContentResolver().openInputStream(data.getData());
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            StringBuilder raw = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) raw.append(line);
+            JSONObject backup = new JSONObject(raw.toString());
+            if (!"project-01-english-365-backup".equals(backup.optString("format"))) {
+                Toast.makeText(this, "That file is not a Project 01 backup.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            JSONObject records = backup.getJSONObject("records");
+            new AlertDialog.Builder(this)
+                    .setTitle("Restore progress backup?")
+                    .setMessage("Matching day records will be replaced by the backup. Other saved days will remain unchanged. The content plan will not be changed.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Restore", (dialog, which) -> {
+                        int restored = 0;
+                        java.util.Iterator<String> keys = records.keys();
+                        while (keys.hasNext()) {
+                            String key = keys.next();
+                            int dayNumber = integer(key);
+                            if (dayNumber < 1 || dayNumber > 365) continue;
+                            JSONObject item = records.optJSONObject(key);
+                            if (item == null) continue;
+                            DayState state = new DayState();
+                            state.practice = item.optBoolean("practice", false);
+                            state.published = item.optBoolean("published", false);
+                            state.url = item.optString("url", "");
+                            state.score = Math.max(0, Math.min(5, item.optInt("score", 0)));
+                            state.mistake = item.optString("mistake", "");
+                            state.learned = item.optString("learned", "");
+                            state.next = item.optString("next", "");
+                            state.notes = item.optString("notes", "");
+                            states.put(dayNumber, state);
+                            restored++;
+                        }
+                        saveStates();
+                        openedDay = null;
+                        activeTab = "progress";
+                        buildNav();
+                        animateToTab("progress");
+                        Toast.makeText(this, restored + " day records restored.", Toast.LENGTH_LONG).show();
+                    }).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not read that backup file.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void exportBackupJson() {
