@@ -36,14 +36,14 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 public class MainActivity extends Activity {
-    private static final int BG = 0xFF080B14;
-    private static final int PANEL = 0xFF111827;
-    private static final int PANEL_ALT = 0xFF151E30;
-    private static final int TEXT = 0xFFF2F5FF;
-    private static final int MUTED = 0xFF8994AA;
-    private static final int ACCENT = 0xFF8B9CFF;
-    private static final int CYAN = 0xFF55D6C2;
-    private static final int LINE = 0xFF273249;
+    private static final int BG = 0xFF080B16;
+    private static final int PANEL = 0xFF111A2E;
+    private static final int PANEL_ALT = 0xFF17243A;
+    private static final int TEXT = 0xFFF4F6FF;
+    private static final int MUTED = 0xFF9AA7C0;
+    private static final int ACCENT = 0xFF9B8CFF;
+    private static final int CYAN = 0xFF5BE1D2;
+    private static final int LINE = 0xFF2A3856;
     private static final String PREFS = "project_01_tracker";
     private static final String STATE_KEY = "daily_records_v1";
 
@@ -163,14 +163,19 @@ public class MainActivity extends Activity {
     private void buildShell() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
+        root.setBackground(gradientRound(0xFF080B16, 0xFF0D1730, dp(0), 0x00000000, 0));
         contentHost = new FrameLayout(this);
+        contentHost.setClipToPadding(false);
         root.addView(contentHost, new LinearLayout.LayoutParams(-1, 0, 1));
+
         navBar = new LinearLayout(this);
         navBar.setOrientation(LinearLayout.HORIZONTAL);
-        navBar.setPadding(dp(12), dp(8), dp(12), dp(10));
-        navBar.setBackgroundColor(0xFF0D1320);
-        root.addView(navBar, new LinearLayout.LayoutParams(-1, dp(72)));
+        navBar.setGravity(Gravity.CENTER);
+        navBar.setPadding(dp(8), dp(7), dp(8), dp(7));
+        navBar.setBackground(gradientRound(0xFF17223A, 0xFF10192C, dp(22), 0xFF31405E, dp(1)));
+        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-1, dp(72));
+        navParams.setMargins(dp(12), dp(4), dp(12), dp(9));
+        root.addView(navBar, navParams);
         setContentView(root);
         buildNav();
     }
@@ -183,15 +188,19 @@ public class MainActivity extends Activity {
     }
 
     private void addNavItem(String tab, String symbol, String label) {
+        boolean selected = activeTab.equals(tab);
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(5), dp(4), dp(5), dp(4));
         item.setClickable(true);
         item.setFocusable(true);
-        int color = activeTab.equals(tab) ? ACCENT : MUTED;
+        item.setBackground(selected ? round(0xFF27345A, dp(16), 0xFF5365A5, dp(1))
+                : round(0x00000000, dp(16), 0x00000000, 0));
+        int color = selected ? 0xFFC2B8FF : MUTED;
         TextView icon = text(symbol, 21, color, true);
         icon.setGravity(Gravity.CENTER);
-        TextView title = text(label, 12, color, activeTab.equals(tab));
+        TextView title = text(label.toUpperCase(Locale.US), 9, color, selected);
         title.setGravity(Gravity.CENTER);
         item.addView(icon);
         item.addView(title);
@@ -227,30 +236,48 @@ public class MainActivity extends Activity {
         body.setPadding(dp(14), dp(16), dp(14), dp(24));
         scroll.addView(body);
 
-        body.addView(kicker("PROJECT 01  /  ENGLISH 365"));
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(text("2027", 34, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
-        titleRow.addView(pill("365 DAYS", CYAN));
-        body.addView(titleRow, topParams(3));
-        body.addView(text("Your content plan, mapped to the calendar year.", 14, MUTED, false), topParams(3));
-
-        LinearLayout summary = cardColumn();
-        LinearLayout summaryRow = new LinearLayout(this);
-        summaryRow.setGravity(Gravity.CENTER_VERTICAL);
-        summaryRow.addView(text(countPractice() + " / 365 practiced", 17, TEXT, true),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        summaryRow.addView(text(countPublished() + " published", 13, CYAN, true));
-        summary.addView(summaryRow);
-        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(365);
-        progress.setProgress(countPractice());
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
-        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(LINE));
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, dp(6));
-        progressParams.topMargin = dp(12);
-        summary.addView(progress, progressParams);
-        body.addView(summary, topParams(14));
+        LinearLayout hero = cardColumn();
+        hero.setPadding(dp(18), dp(17), dp(18), dp(17));
+        hero.setBackground(gradientRound(0xFF1D2B58, 0xFF111A36, dp(22), 0xFF4C5792, dp(1)));
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView mark = new android.widget.ImageView(this);
+        mark.setImageResource(com.projectcypher.english365.R.drawable.ic_launcher_legacy);
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        markParams.rightMargin = dp(12);
+        brandRow.addView(mark, markParams);
+        LinearLayout brandText = new LinearLayout(this);
+        brandText.setOrientation(LinearLayout.VERTICAL);
+        brandText.addView(text("PROJECT CYPHER", 10, 0xFFB9C5FF, true));
+        brandText.addView(text("PROJECT 01  /  ENGLISH 365", 12, TEXT, true), topParams(3));
+        brandRow.addView(brandText, new LinearLayout.LayoutParams(0, -2, 1));
+        brandRow.addView(pill("2027", CYAN));
+        hero.addView(brandRow);
+        hero.addView(text("The year you find your voice.", 23, TEXT, true), topParams(16));
+        hero.addView(text("365 days. Real challenges. Visible progress.", 13, 0xFFB7C4E2, false), topParams(4));
+        LinearLayout heroStats = new LinearLayout(this);
+        heroStats.setGravity(Gravity.CENTER_VERTICAL);
+        heroStats.setPadding(0, dp(17), 0, 0);
+        LinearLayout practiceStat = new LinearLayout(this);
+        practiceStat.setOrientation(LinearLayout.VERTICAL);
+        practiceStat.addView(text(String.valueOf(countPractice()), 22, TEXT, true));
+        practiceStat.addView(text("PRACTICE DAYS", 9, 0xFFB7C4E2, true), topParams(2));
+        LinearLayout publishStat = new LinearLayout(this);
+        publishStat.setOrientation(LinearLayout.VERTICAL);
+        publishStat.addView(text(String.valueOf(countPublished()), 22, CYAN, true));
+        publishStat.addView(text("VIDEOS LIVE", 9, 0xFFB7C4E2, true), topParams(2));
+        heroStats.addView(practiceStat, new LinearLayout.LayoutParams(0, -2, 1));
+        heroStats.addView(publishStat, new LinearLayout.LayoutParams(0, -2, 1));
+        hero.addView(heroStats);
+        ProgressBar heroProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        heroProgress.setMax(365);
+        heroProgress.setProgress(countPractice());
+        heroProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(CYAN));
+        heroProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF354365));
+        LinearLayout.LayoutParams heroProgressParams = new LinearLayout.LayoutParams(-1, dp(6));
+        heroProgressParams.topMargin = dp(12);
+        hero.addView(heroProgress, heroProgressParams);
+        body.addView(hero, topParams(5));
 
         LinearLayout monthHeader = new LinearLayout(this);
         monthHeader.setGravity(Gravity.CENTER_VERTICAL);
@@ -279,6 +306,8 @@ public class MainActivity extends Activity {
         monthTitle.addView(monthName);
         monthTitle.addView(monthSub, topParams(2));
         monthHeader.addView(monthTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        monthTitle.setClickable(true);
+        monthTitle.setOnClickListener(v -> showMonthsPicker());
 
         TextView next = text("›", 31, selectedMonth == 11 ? MUTED : ACCENT, true);
         next.setGravity(Gravity.CENTER);
@@ -291,7 +320,15 @@ public class MainActivity extends Activity {
                 animateToTab("calendar");
             }
         });
+        TextView search = text("⌕", 25, ACCENT, true);
+        search.setGravity(Gravity.CENTER);
+        search.setBackground(round(PANEL_ALT, dp(13), LINE, dp(1)));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(dp(42), dp(44));
+        searchParams.leftMargin = dp(7);
+        monthHeader.addView(search, searchParams);
+        search.setOnClickListener(v -> showSearchDialog());
         body.addView(monthHeader);
+        body.addView(text(monthProgressLabel(selectedMonth), 11, MUTED, true), topParams(0));
 
         LinearLayout weekdayRow = new LinearLayout(this);
         String[] weekdays = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
@@ -300,7 +337,9 @@ public class MainActivity extends Activity {
             label.setGravity(Gravity.CENTER);
             weekdayRow.addView(label, new LinearLayout.LayoutParams(0, dp(28), 1));
         }
-        body.addView(weekdayRow);
+        LinearLayout calendarCard = cardColumn();
+        calendarCard.setPadding(dp(8), dp(10), dp(8), dp(10));
+        calendarCard.addView(weekdayRow);
 
         java.util.Calendar month = new java.util.GregorianCalendar(2027, selectedMonth, 1);
         int offset = month.get(java.util.Calendar.DAY_OF_WEEK) - 1;
@@ -354,7 +393,8 @@ public class MainActivity extends Activity {
             }
             calendarGrid.addView(week, new LinearLayout.LayoutParams(-1, -2));
         }
-        body.addView(calendarGrid);
+        calendarCard.addView(calendarGrid);
+        body.addView(calendarCard);
 
         LinearLayout legend = new LinearLayout(this);
         legend.setGravity(Gravity.CENTER_VERTICAL);
@@ -371,6 +411,84 @@ public class MainActivity extends Activity {
         body.addView(text("January 1, 2027 = Day 1  ·  December 31, 2027 = Day 365",
                 12, MUTED, false));
         return scroll;
+    }
+
+    private String monthProgressLabel(int month) {
+        java.util.Calendar c = new java.util.GregorianCalendar(2027, month, 1);
+        int first = c.get(java.util.Calendar.DAY_OF_YEAR);
+        int count = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        int practiced = 0, published = 0;
+        for (int d = first; d < first + count; d++) {
+            DayState state = stateFor(d);
+            if (state.practice) practiced++;
+            if (state.published) published++;
+        }
+        return String.format(Locale.US, "MONTH %02d / 12     %d PRACTICED     %d PUBLISHED",
+                month + 1, practiced, published);
+    }
+
+    private void showMonthsPicker() {
+        String[] months = {"January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"};
+        new AlertDialog.Builder(this).setTitle("Jump to a month")
+                .setSingleChoiceItems(months, selectedMonth, (dialog, which) -> {
+                    selectedMonth = which;
+                    dialog.dismiss();
+                    animateToTab("calendar");
+                }).setNegativeButton("Close", null).show();
+    }
+
+    private void showSearchDialog() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16), dp(10), dp(16), dp(8));
+        EditText query = editField("Search mission, theme, pillar, or hook", "", false);
+        panel.addView(query);
+        ScrollView resultScroll = new ScrollView(this);
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        resultScroll.addView(results);
+        LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(-1, dp(320));
+        resultParams.topMargin = dp(10);
+        panel.addView(resultScroll, resultParams);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Find a challenge")
+                .setView(panel).setNegativeButton("Close", null).create();
+        Runnable updateResults = () -> {
+            String q = query.getText().toString().trim().toLowerCase(Locale.ROOT);
+            results.removeAllViews();
+            if (q.length() < 2) {
+                results.addView(text("Type at least two letters to search all 365 days.", 13, MUTED, false));
+                return;
+            }
+            int matches = 0;
+            for (Day d : days) {
+                String haystack = (d.mission + " " + d.theme + " " + d.pillar + " " + d.hook + " " + d.filming).toLowerCase(Locale.ROOT);
+                if (!haystack.contains(q)) continue;
+                LinearLayout result = new LinearLayout(this);
+                result.setOrientation(LinearLayout.VERTICAL);
+                result.setPadding(dp(12), dp(11), dp(12), dp(11));
+                result.setBackground(round(PANEL_ALT, dp(12), LINE, dp(1)));
+                result.addView(text(String.format(Locale.US, "DAY %03d  ·  %s", d.number, d.theme), 10, ACCENT, true));
+                result.addView(text(d.mission, 14, TEXT, true), topParams(4));
+                results.addView(result, topParams(6));
+                result.setOnClickListener(v -> {
+                    java.util.Calendar date = new java.util.GregorianCalendar(2027, java.util.Calendar.JANUARY, 1);
+                    date.add(java.util.Calendar.DAY_OF_YEAR, d.number - 1);
+                    selectedMonth = date.get(java.util.Calendar.MONTH);
+                    dialog.dismiss();
+                    openDay(d.number);
+                });
+                if (++matches == 20) break;
+            }
+            if (matches == 0) results.addView(text("No matching challenge found.", 13, MUTED, false));
+        };
+        query.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) { updateResults.run(); }
+            public void afterTextChanged(Editable e) { }
+        });
+        dialog.setOnShowListener(d -> updateResults.run());
+        dialog.show();
     }
 
     private String monthName(int month) {
@@ -440,6 +558,19 @@ public class MainActivity extends Activity {
         meta.addView(pill(d.pillar, CYAN));
         meta.addView(pill("Difficulty " + (d.difficulty.isEmpty() ? "—" : d.difficulty) + "/5", MUTED));
         body.addView(meta, topParams(13));
+        LinearLayout dayActions = new LinearLayout(this);
+        dayActions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView shareDayButton = actionButton("SHARE CHALLENGE", ACCENT);
+        dayActions.addView(shareDayButton, new LinearLayout.LayoutParams(0, -2, 1));
+        shareDayButton.setOnClickListener(v -> shareDay(d));
+        if (!d.hook.isEmpty()) {
+            TextView copyHookButton = actionButton("COPY HOOK", CYAN);
+            LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1);
+            copyParams.leftMargin = dp(8);
+            dayActions.addView(copyHookButton, copyParams);
+            copyHookButton.setOnClickListener(v -> copyText("TikTok hook", d.hook));
+        }
+        body.addView(dayActions, topParams(13));
 
         if (!d.hook.isEmpty()) body.addView(infoCard("TIKTOK HOOK", d.hook, ACCENT));
         if (!d.filming.isEmpty()) body.addView(infoCard("FILMING CONCEPT", d.filming, TEXT));
@@ -496,6 +627,22 @@ public class MainActivity extends Activity {
         addReflection(body, "What I learned", s.learned, "What did this attempt teach you?", v -> { s.learned = v; saveStates(); });
         addReflection(body, "Next improvement", s.next, "What will you do differently next time?", v -> { s.next = v; saveStates(); });
         addReflection(body, "Notes", s.notes, "Anything else worth remembering...", v -> { s.notes = v; saveStates(); });
+        LinearLayout dayNavigation = new LinearLayout(this);
+        dayNavigation.setGravity(Gravity.CENTER_VERTICAL);
+        TextView previousDay = actionButton("← PREVIOUS", MUTED);
+        TextView nextDay = actionButton("NEXT DAY →", ACCENT);
+        dayNavigation.addView(previousDay, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams nextDayParams = new LinearLayout.LayoutParams(0, -2, 1);
+        nextDayParams.leftMargin = dp(8);
+        dayNavigation.addView(nextDay, nextDayParams);
+        previousDay.setEnabled(d.number > 1);
+        previousDay.setAlpha(d.number > 1 ? 1f : 0.35f);
+        nextDay.setEnabled(d.number < 365);
+        nextDay.setAlpha(d.number < 365 ? 1f : 0.35f);
+        previousDay.setOnClickListener(v -> { if (d.number > 1) openDay(d.number - 1); });
+        nextDay.setOnClickListener(v -> { if (d.number < 365) openDay(d.number + 1); });
+        body.addView(dayNavigation, topParams(17));
+
         body.addView(spacer(24));
         return scroll;
     }
@@ -510,15 +657,63 @@ public class MainActivity extends Activity {
     private View progressView() {
         ScrollView scroll = new ScrollView(this);
         LinearLayout body = pageColumn();
+        body.setPadding(dp(16), dp(18), dp(16), dp(26));
         scroll.addView(body);
-        body.addView(kicker("THE EVIDENCE"));
-        body.addView(text("Progress", 30, TEXT, true), topParams(5));
-        body.addView(text("Track the work, not just the uploads.", 14, MUTED, false), topParams(5));
-        body.addView(spacer(16));
-        body.addView(statCard("PRACTICE DAYS", countPractice(), 365, ACCENT));
-        body.addView(statCard("VIDEOS PUBLISHED", countPublished(), 365, CYAN));
-        body.addView(statCard("DAYS FULLY COMPLETED", countFullyDone(), 365, 0xFFFFC978));
-        body.addView(sectionLabel("THE FOUR PILLARS", "Practice records grouped by the plan's pillar."));
+        body.addView(kicker("YOUR YEAR IN EVIDENCE"));
+        body.addView(text("Progress", 32, TEXT, true), topParams(5));
+        body.addView(text("Every check-in is proof that you showed up.", 14, MUTED, false), topParams(4));
+        body.addView(spacer(15));
+
+        LinearLayout hero = cardColumn();
+        hero.setBackground(gradientRound(0xFF1E2B55, 0xFF111A34, dp(22), 0xFF48558E, dp(1)));
+        hero.addView(text("YOUR 365-DAY JOURNEY", 10, 0xFFB8C5FF, true));
+        hero.addView(text(countPractice() + " days of action", 25, TEXT, true), topParams(8));
+        hero.addView(text(String.format(Locale.US, "%.1f%% of your practice target", countPractice() * 100.0 / 365.0),
+                13, 0xFFB8C5FF, false), topParams(3));
+        ProgressBar totalProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        totalProgress.setMax(365);
+        totalProgress.setProgress(countPractice());
+        totalProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(CYAN));
+        totalProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF354365));
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, dp(7));
+        progressParams.topMargin = dp(14);
+        hero.addView(totalProgress, progressParams);
+        body.addView(hero);
+
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        stats.addView(metricCard("PRACTICED", countPractice(), "of 365 days", ACCENT),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        stats.addView(new View(this), new LinearLayout.LayoutParams(dp(9), 1));
+        stats.addView(metricCard("PUBLISHED", countPublished(), "videos live", CYAN),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        body.addView(stats, topParams(10));
+
+        LinearLayout completed = cardColumn();
+        LinearLayout completedHead = new LinearLayout(this);
+        completedHead.setGravity(Gravity.CENTER_VERTICAL);
+        completedHead.addView(text("FULLY COMPLETED DAYS", 11, MUTED, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        completedHead.addView(text(countFullyDone() + " / 365", 18, TEXT, true));
+        completed.addView(completedHead);
+        body.addView(completed, topParams(9));
+
+        body.addView(sectionLabel("CONSISTENCY", "Your streak is based on consecutive practice days."));
+        LinearLayout streak = cardColumn();
+        LinearLayout streakRow = new LinearLayout(this);
+        streakRow.setGravity(Gravity.CENTER_VERTICAL);
+        streakRow.addView(text("✦", 28, 0xFFFFC978, true));
+        LinearLayout streakText = new LinearLayout(this);
+        streakText.setOrientation(LinearLayout.VERTICAL);
+        streakText.addView(text(currentStreak() + " day streak", 20, TEXT, true));
+        streakText.addView(text("Keep the chain alive. One honest attempt at a time.", 12, MUTED, false), topParams(3));
+        LinearLayout.LayoutParams streakTextParams = new LinearLayout.LayoutParams(0, -2, 1);
+        streakTextParams.leftMargin = dp(12);
+        streakRow.addView(streakText, streakTextParams);
+        streak.addView(streakRow);
+        body.addView(streak);
+
+        body.addView(sectionLabel("THE FOUR PILLARS", "See where your practice time is going."));
         Map<String, Integer> totals = new java.util.LinkedHashMap<>();
         Map<String, Integer> done = new java.util.LinkedHashMap<>();
         for (Day d : days) {
@@ -528,16 +723,38 @@ public class MainActivity extends Activity {
         }
         for (Map.Entry<String, Integer> e : totals.entrySet()) {
             int n = done.containsKey(e.getKey()) ? done.get(e.getKey()) : 0;
-            body.addView(statCard(e.getKey().toUpperCase(Locale.ROOT), n, e.getValue(), ACCENT));
+            body.addView(statCard(e.getKey().toUpperCase(Locale.ROOT), n, e.getValue(), ACCENT), topParams(7));
         }
         int sum = 0, count = 0;
-        for (DayState s : states.values()) if (s.score > 0) { sum += s.score; count++; }
-        body.addView(sectionLabel("PERFORMANCE SCORE", "Based on your saved 1–5 ratings."));
+        for (DayState state : states.values()) if (state.score > 0) { sum += state.score; count++; }
+        body.addView(sectionLabel("PERFORMANCE", "Rate the attempt you actually made."));
         LinearLayout avg = cardColumn();
         avg.addView(text(count == 0 ? "—" : String.format(Locale.US, "%.1f / 5", (double) sum / count), 30, TEXT, true));
-        avg.addView(text(count == 0 ? "No attempts scored yet." : count + " attempts rated", 13, MUTED, false), topParams(4));
+        avg.addView(text(count == 0 ? "Your average appears after your first score." : count + " attempts scored", 13, MUTED, false), topParams(4));
         body.addView(avg);
         return scroll;
+    }
+
+    private View metricCard(String label, int value, String caption, int color) {
+        LinearLayout box = cardColumn();
+        box.addView(text(label, 10, MUTED, true));
+        box.addView(text(String.valueOf(value), 30, color, true), topParams(5));
+        box.addView(text(caption, 11, MUTED, false), topParams(1));
+        return box;
+    }
+
+    private int currentStreak() {
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        if (today.get(java.util.Calendar.YEAR) != 2027) return 0;
+        int day = today.get(java.util.Calendar.DAY_OF_YEAR);
+        int start = day;
+        if (day >= 1 && day <= days.size() && !stateFor(day).practice) start--;
+        int streak = 0;
+        for (int d = start; d >= 1; d--) {
+            if (!stateFor(d).practice) break;
+            streak++;
+        }
+        return streak;
     }
 
     private View statCard(String label, int value, int max, int color) {
@@ -580,6 +797,14 @@ public class MainActivity extends Activity {
         privacy.addView(text("The 365-day content plan is bundled read-only. Your tracking data is saved on this phone. No account or internet connection is required.", 14, MUTED, false), topParams(7));
         body.addView(privacy, topParams(12));
 
+        LinearLayout backup = cardColumn();
+        backup.addView(text("Keep a backup", 18, TEXT, true));
+        backup.addView(text("Share a JSON copy of all check-ins, scores, links, and reflections.", 13, MUTED, false), topParams(6));
+        TextView backupButton = actionButton("SHARE JSON BACKUP", CYAN);
+        backup.addView(backupButton, topParams(14));
+        backupButton.setOnClickListener(v -> exportBackupJson());
+        body.addView(backup, topParams(12));
+
         LinearLayout reset = cardColumn();
         reset.addView(text("Reset tracker data", 18, TEXT, true));
         reset.addView(text("This clears your saved check-ins and reflections. The original content plan is not deleted.", 13, MUTED, false), topParams(6));
@@ -589,8 +814,60 @@ public class MainActivity extends Activity {
         body.addView(reset, topParams(12));
 
         body.addView(text("PROJECT CYPHER  ·  PROJECT 01", 11, MUTED, true), topParams(22));
-        body.addView(text("Version 1.0.0  •  365 days  •  Offline tracker", 12, MUTED, false), topParams(4));
+        body.addView(text("Version 1.1.0  •  Release build  •  365 days  •  Offline", 12, MUTED, false), topParams(4));
         return scroll;
+    }
+
+    private void shareDay(Day d) {
+        StringBuilder message = new StringBuilder();
+        message.append("PROJECT 01 — ENGLISH 365\n");
+        message.append("DAY ").append(String.format(Locale.US, "%03d", d.number))
+                .append(" · ").append(formattedPlanDate(d.number)).append("\n\n");
+        message.append(d.mission);
+        if (!d.hook.isEmpty()) message.append("\n\nTikTok hook: ").append(d.hook);
+        if (!d.criteria.isEmpty()) message.append("\n\nSuccess criteria: ").append(d.criteria);
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "Project 01 — Day " + d.number);
+        send.putExtra(Intent.EXTRA_TEXT, message.toString());
+        startActivity(Intent.createChooser(send, "Share today's challenge"));
+    }
+
+    private void copyText(String label, String value) {
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, value));
+        Toast.makeText(this, label + " copied.", Toast.LENGTH_SHORT).show();
+    }
+
+    private void exportBackupJson() {
+        JSONObject backup = new JSONObject();
+        JSONObject records = new JSONObject();
+        try {
+            backup.put("format", "project-01-english-365-backup");
+            backup.put("version", 1);
+            backup.put("createdAt", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+                    .format(new java.util.Date()));
+            for (Map.Entry<Integer, DayState> entry : states.entrySet()) {
+                DayState state = entry.getValue();
+                JSONObject item = new JSONObject();
+                item.put("practice", state.practice);
+                item.put("published", state.published);
+                item.put("url", state.url);
+                item.put("score", state.score);
+                item.put("mistake", state.mistake);
+                item.put("learned", state.learned);
+                item.put("next", state.next);
+                item.put("notes", state.notes);
+                records.put(String.valueOf(entry.getKey()), item);
+            }
+            backup.put("records", records);
+        } catch (JSONException ignored) { }
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("application/json");
+        send.putExtra(Intent.EXTRA_SUBJECT, "Project 01 English 365 — Progress Backup");
+        send.putExtra(Intent.EXTRA_TEXT, backup.toString(2));
+        startActivity(Intent.createChooser(send, "Save your progress backup"));
     }
 
     private void exportProgress() {
@@ -655,8 +932,16 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(15), dp(15), dp(15), dp(15));
-        c.setBackground(round(PANEL, dp(18), 0xFF1D2940, dp(1)));
+        c.setBackground(gradientRound(0xFF172238, 0xFF111A2B, dp(18), 0xFF2A3856, dp(1)));
         return c;
+    }
+
+    private GradientDrawable gradientRound(int top, int bottom, int radius, int stroke, int strokeWidth) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{top, bottom});
+        d.setCornerRadius(radius);
+        if (strokeWidth > 0) d.setStroke(strokeWidth, stroke);
+        return d;
     }
     private View infoCard(String title, String content, int titleColor) {
         LinearLayout c = cardColumn();
@@ -679,6 +964,7 @@ public class MainActivity extends Activity {
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setLetterSpacing(0.005f);
         t.setFontFeatureSettings("kern");
         if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         t.setIncludeFontPadding(true);
