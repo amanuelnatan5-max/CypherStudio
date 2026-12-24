@@ -800,12 +800,12 @@ public class MainActivity extends Activity {
 
         LinearLayout backup = cardColumn();
         backup.addView(text("Keep a backup", 18, TEXT, true));
-        backup.addView(text("Share a JSON copy of all check-ins, scores, links, and reflections.", 13, MUTED, false), topParams(6));
+        backup.addView(text("Save or restore a JSON backup, or import a CSV export from the previous app.", 13, MUTED, false), topParams(6));
         TextView backupButton = actionButton("SHARE JSON BACKUP", CYAN);
         backup.addView(backupButton, topParams(14));
         backupButton.setOnClickListener(v -> exportBackupJson());
         body.addView(backup, topParams(12));
-        TextView restoreButton = actionButton("RESTORE JSON BACKUP", ACCENT);
+        TextView restoreButton = actionButton("RESTORE A BACKUP", ACCENT);
         backup.addView(restoreButton, topParams(8));
         restoreButton.setOnClickListener(v -> chooseBackupFile());
 
