@@ -1,4 +1,4 @@
-name: Build Project 01 English Tracker Release
+name: Build Project 01 English Tracker — Signed Release
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android platform 35
+      - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.7
@@ -37,14 +37,85 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build APK
+      - name: Build release APK
         working-directory: project-01-english-tracker
         run: gradle --no-daemon --stacktrace assembleRelease
 
-      - name: Upload APK
+      - name: Generate private release signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEY_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$KEY_PASSWORD"
+          echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/project01-signing"
+          keytool -genkeypair -noprompt \
+            -keystore "$RUNNER_TEMP/project01-signing/project01-release.jks" \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias project01 \
+            -keyalg RSA -keysize 3072 -validity 10000 \
+            -dname "CN=Project Cypher, OU=Project 01 English 365, O=Project Cypher, L=Addis Ababa, ST=Addis Ababa, C=ET"
+          cat > "$RUNNER_TEMP/project01-signing/KEEP-PRIVATE.txt" <<EOF
+          Project 01 English 365 — Android release signing backup
+
+          Alias: project01
+          Store password: $KEY_PASSWORD
+          Key password: $KEY_PASSWORD
+
+          Keep this file and project01-release.jks private and backed up.
+          They are required for future APK updates that install over this release.
+          Do not commit either file to GitHub.
+          EOF
+
+      - name: Align release APK before signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -P 16 -f -v 4 \
+            "project-01-english-tracker/app/build/outputs/apk/release/app-release-unsigned.apk" \
+            "$RUNNER_TEMP/project01-release-aligned.apk"
+
+      - name: Sign aligned APK with APK Signature Scheme
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/project01-signing/project01-release.jks" \
+            --ks-key-alias project01 \
+            --ks-pass env:RELEASE_KEY_PASSWORD \
+            --key-pass env:RELEASE_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$RUNNER_TEMP/Project_01_English_365_Release.apk" \
+            "$RUNNER_TEMP/project01-release-aligned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+            "$RUNNER_TEMP/Project_01_English_365_Release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 \
+            "$RUNNER_TEMP/Project_01_English_365_Release.apk"
+
+      - name: Package private signing backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/project01-signing"
+          zip -q "$RUNNER_TEMP/Project_01_English_365_Signing_Backup.zip" \
+            project01-release.jks KEEP-PRIVATE.txt
+
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Project-01-English-Tracker-Release-Unsigned
-          path: project-01-english-tracker/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: Project-01-English-Tracker-Release-Signed
+          path: ${{ runner.temp }}/Project_01_English_365_Release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload private signing backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-01-English-365-Signing-Backup
+          path: ${{ runner.temp }}/Project_01_English_365_Signing_Backup.zip
           if-no-files-found: error
           retention-days: 30
