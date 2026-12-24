@@ -1,4 +1,4 @@
-name: Build Project 01 English Tracker APK
+name: Build Project 01 English Tracker Release
 
 on:
   push:
@@ -39,12 +39,12 @@ jobs:
 
       - name: Build APK
         working-directory: project-01-english-tracker
-        run: gradle --no-daemon --stacktrace assembleDebug
+        run: gradle --no-daemon --stacktrace assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Project-01-English-Tracker-APK
-          path: project-01-english-tracker/app/build/outputs/apk/debug/app-debug.apk
+          name: Project-01-English-Tracker-Release-Unsigned
+          path: project-01-english-tracker/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
