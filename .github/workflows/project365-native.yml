@@ -101,76 +101,16 @@ jobs:
           if (!(Select-String -Path (Join-Path $source 'MainWindow.xaml') -Pattern 'ShowInTaskbar="False"' -Quiet)) { throw 'Taskbar hiding was not enabled.' }
           if (!(Select-String -Path (Join-Path $source 'MainWindow.xaml.cs') -Pattern 'RegisterHotKey' -Quiet)) { throw 'Full-screen keyboard shortcut registration missing.' }
 
-      - name: Inspect native window implementation for immersive full screen
+      - name: Inspect native window source lines
         run: |
           $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
-          Get-ChildItem $source -Recurse -Include *.xaml,*.cs | Where-Object {
-            $_.Name -notmatch 'AssemblyInfo|\.g\.cs$|\.g\.i\.cs        run: |
-          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
-          dotnet restore (Join-Path $source 'Project365.Desktop.csproj')
-          if ($LASTEXITCODE -ne 0) { throw 'NuGet restore failed.' }
-          dotnet publish (Join-Path $source 'Project365.Desktop.csproj') `
-            --configuration Release `
-            --runtime win-x64 `
-            --self-contained true `
-            --output (Join-Path $source 'publish') `
-            -p:PublishSingleFile=false `
-            -p:DebugType=None `
-            -p:DebugSymbols=false
-          if ($LASTEXITCODE -ne 0) { throw 'Windows desktop publish failed.' }
-
-      - name: Install Inno Setup
-        run: choco install innosetup --yes --no-progress
-
-      - name: Download Microsoft's WebView2 bootstrapper
-        run: |
-          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
-          $installer = Join-Path $source 'installer\MicrosoftEdgeWebview2Setup.exe'
-          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
-          if (!(Test-Path $installer) -or (Get-Item $installer).Length -lt 100000) {
-            throw 'The Microsoft WebView2 bootstrapper download did not complete correctly.'
+          $file = Join-Path $source 'MainWindow.xaml.cs'
+          $lines = Get-Content $file
+          for ($i = 325; $i -le [Math]::Min(370, $lines.Length); $i++) {
+            Write-Output ("{0}: {1}" -f $i, $lines[$i - 1])
           }
-
-      - name: Compile Windows installer
-        run: |
-          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler was not found.' }
-          & $iscc (Join-Path $source 'installer\Project365.iss')
-          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
-
-      - name: Prepare downloadable installer package
-        run: |
-          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
-          $setup = Join-Path $source 'installer\Output\PROJECT_365_Setup.exe'
-          if (!(Test-Path $setup)) { throw 'The PROJECT 365 installer was not created.' }
-          Copy-Item $setup (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Setup.exe') -Force
-          @'
-          PROJECT 365 Windows Desktop v2.3.0
-
-          Run PROJECT_365_Setup.exe to install the native WPF desktop app.
-          The application opens in its own borderless full-screen Windows window. The Windows taskbar and its app icons are hidden while PROJECT 365 is active, then restored when you switch away or close it. F11, Alt+Enter, and Ctrl+Shift+F toggle full-screen mode.
-          The installer checks for the Microsoft Edge WebView2 Runtime and installs it if missing.
-          Workout data is stored in %LOCALAPPDATA%\PROJECT365\WebView2Profile and is not removed by uninstall.
-          '@ | Set-Content -Encoding UTF8 (Join-Path $env:GITHUB_WORKSPACE 'INSTALL_README.txt')
-          Compress-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Setup.exe'), (Join-Path $env:GITHUB_WORKSPACE 'INSTALL_README.txt') `
-            -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_v2.3.0_Windows.zip') -Force
-
-      - name: Upload Windows installer artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: PROJECT_365_v2.3.0_Windows_Installer
-          path: |
-            PROJECT_365_Setup.exe
-            PROJECT_365_v2.3.0_Windows.zip
-            INSTALL_README.txt
-          if-no-files-found: error
-          retention-days: 30
-
-          } | ForEach-Object {
-            Write-Output "===== FILE: $($_.FullName.Substring($source.Length + 1)) ====="
-            Get-Content $_.FullName
-          }
+          Write-Output '===== MainWindow.xaml ====='
+          Get-Content (Join-Path $source 'MainWindow.xaml')
 
       - name: Restore and publish self-contained desktop app
         run: |
