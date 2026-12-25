@@ -101,27 +101,31 @@ jobs:
           if (!(Select-String -Path (Join-Path $source 'MainWindow.xaml') -Pattern 'ShowInTaskbar="False"' -Quiet)) { throw 'Taskbar hiding was not enabled.' }
           if (!(Select-String -Path (Join-Path $source 'MainWindow.xaml.cs') -Pattern 'RegisterHotKey' -Quiet)) { throw 'Full-screen keyboard shortcut registration missing.' }
 
-      - name: Inspect app source before media upgrade
+      - name: Apply PROJECT 365 v2.4 exercise animation, soundtrack and coach
         run: |
           $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
-          Write-Output '===== MAIN WINDOW XAML ====='
-          Get-Content (Join-Path $source 'MainWindow.xaml')
-          Write-Output '===== MAIN WINDOW CSHARP ====='
-          Get-Content (Join-Path $source 'MainWindow.xaml.cs')
-          Write-Output '===== PROJECT CSPROJ ====='
-          Get-Content (Join-Path $source 'Project365.Desktop.csproj')
-          Write-Output '===== HTML INITIAL STRUCTURE ====='
           $htmlPath = Join-Path $source 'Assets\Project365.html'
-          $lines = Get-Content $htmlPath
-          Write-Output ("HTML line count: {0}" -f $lines.Length)
-          $lines | Select-Object -First 260
-          Write-Output '===== HTML BODY AND SCRIPT LINES 261-353 ====='
-          for ($i = 261; $i -le $lines.Length; $i++) {
-            Write-Output ("L{0}: {1}" -f $i, $lines[$i - 1])
+          $scriptPath = Join-Path $source 'Assets\p365-v24.js'
+          Copy-Item 'Project365Native\p365-v24.js' $scriptPath -Force
+          $html = Get-Content -Raw $htmlPath
+          if (!$html.Contains('p365-v24.js')) {
+            $html = $html.Replace('</body>', '<script src="p365-v24.js"></script>' + [Environment]::NewLine + '</body>')
           }
-          Write-Output '===== HTML FUNCTIONS AND IMPORTANT ELEMENTS ====='
-          Select-String -Path $htmlPath -Pattern 'function |const .*=>|let .*=>|id="|<audio|<video|sound|music|exercise|workout|timer|completeSet|startWorkout|nextExercise|rest' |
-            Select-Object -First 280 | ForEach-Object { $_.Line }
+          $html = $html.Replace('Metallic service-bell rings mark set completion, rest transitions and workout finish. No speech.', 'Service-bell rings mark sets and transitions. Optional short coach cues and original instrumental music are available in settings.')
+          $html = $html.Replace('Clear work intervals, recovery and transitions. No spoken instructions.', 'Clear work intervals, recovery and transitions. Optional coach cues and music can be switched on or off in settings.')
+          $html = $html.Replace('The timer uses only short sound effects: a work-set beep, a rest-finished ding and a workout-complete chime. All speech features have been removed.', 'The service bell marks set and rest transitions. Optional coach cues are brief and only play at key moments; original instrumental music can run underneath.')
+          Set-Content -Path $htmlPath -Value $html -Encoding UTF8
+          $project = Join-Path $source 'Project365.Desktop.csproj'
+          (Get-Content -Raw $project).Replace('<Version>2.3.0</Version>','<Version>2.4.0</Version>') | Set-Content -Path $project -Encoding UTF8
+          $iss = Join-Path $source 'installer\Project365.iss'
+          (Get-Content -Raw $iss) -replace '2\.3\.0','2.4.0' | Set-Content -Path $iss -Encoding UTF8
+          node --check $scriptPath
+          if ($LASTEXITCODE -ne 0) { throw 'The v2.4 workout interface script has a JavaScript syntax error.' }
+          if (!(Select-String -Path $htmlPath -Pattern 'p365-v24.js' -Quiet)) { throw 'The v2.4 motion/audio interface was not attached.' }
+          if (!(Select-String -Path $scriptPath -Pattern 'p365RenderExercise' -Quiet)) { throw 'Animated movement demonstrations are missing.' }
+          if (!(Select-String -Path $scriptPath -Pattern 'p365StartMusic' -Quiet)) { throw 'The original music engine is missing.' }
+          if (!(Select-String -Path $scriptPath -Pattern 'p365ShowAchievement' -Quiet)) { throw 'Achievement unlock effects are missing.' }
+          if (!(Select-String -Path $scriptPath -Pattern 'p365Speak' -Quiet)) { throw 'The optional coach cue system is missing.' }
 
       - name: Restore and publish self-contained desktop app
         run: |
@@ -165,23 +169,23 @@ jobs:
           if (!(Test-Path $setup)) { throw 'The PROJECT 365 installer was not created.' }
           Copy-Item $setup (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Setup.exe') -Force
           @'
-          PROJECT 365 Windows Desktop v2.3.0
+          PROJECT 365 Windows Desktop v2.4.0
 
           Run PROJECT_365_Setup.exe to install the native WPF desktop app.
           The application opens in its own borderless full-screen Windows window. The Windows taskbar and its app icons are hidden while PROJECT 365 is active, then restored when you switch away or close it. F11, Alt+Enter, and Ctrl+Shift+F toggle full-screen mode.
           The installer checks for the Microsoft Edge WebView2 Runtime and installs it if missing.
-          Workout data is stored in %LOCALAPPDATA%\PROJECT365\WebView2Profile and is not removed by uninstall.
+          Workout data is stored in %LOCALAPPDATA%\PROJECT365\WebView2Profile and is not removed by uninstall. The exercise screen includes original looping vector movement demonstrations, optional low-volume instrumental music, short speech cues using an available English Windows voice, and animated achievement unlocks.
           '@ | Set-Content -Encoding UTF8 (Join-Path $env:GITHUB_WORKSPACE 'INSTALL_README.txt')
           Compress-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Setup.exe'), (Join-Path $env:GITHUB_WORKSPACE 'INSTALL_README.txt') `
-            -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_v2.3.0_Windows.zip') -Force
+            -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_v2.4.0_Windows.zip') -Force
 
       - name: Upload Windows installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PROJECT_365_v2.3.0_Windows_Installer
+          name: PROJECT_365_v2.4.0_Windows_Installer
           path: |
             PROJECT_365_Setup.exe
-            PROJECT_365_v2.3.0_Windows.zip
+            PROJECT_365_v2.4.0_Windows.zip
             INSTALL_README.txt
           if-no-files-found: error
           retention-days: 30
