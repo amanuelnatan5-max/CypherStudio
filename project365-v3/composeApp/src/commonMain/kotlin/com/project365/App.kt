@@ -71,6 +71,9 @@ fun Project365App(isWindowFocused: Boolean, modifier: Modifier = Modifier) {
     val completed = remember { mutableStateListOf<String>().apply {
         addAll(PlatformStore.read("completed").split(",").filter { it.isNotBlank() }.distinct())
     } }
+    val exerciseHistory = remember { mutableStateListOf<String>().apply {
+        addAll(PlatformStore.read("exercise_history").split("~").filter { it.isNotBlank() })
+    } }
     var session by remember { mutableStateOf<Session?>(null) }
     var measurements by remember { mutableStateOf(PlatformStore.read("measurements")) }
     var backupEmail by remember { mutableStateOf(PlatformStore.read("backup_email")) }
@@ -124,6 +127,15 @@ fun Project365App(isWindowFocused: Boolean, modifier: Modifier = Modifier) {
                     val key = next.date.toString()
                     if (!completed.contains(key)) completed.add(key)
                     PlatformStore.write("completed", completed.distinct().joinToString(","))
+                    val rows = next.exercises.map { exercise ->
+                        key + " · " + exercise.name + " · " + next.sets + " timed sets × " +
+                            exercise.durationSeconds + "s · target " + exercise.target
+                    }
+                    exerciseHistory.addAll(rows)
+                    if (exerciseHistory.size > 1200) {
+                        repeat(exerciseHistory.size - 1200) { exerciseHistory.removeAt(0) }
+                    }
+                    PlatformStore.write("exercise_history", exerciseHistory.joinToString("~"))
                     savedSession = key
                     val title = when (completed.size) {
                         1 -> "First session"
@@ -197,7 +209,7 @@ fun Project365App(isWindowFocused: Boolean, modifier: Modifier = Modifier) {
                         { startWorkout(selectedDate) }
                     )
                     Page.PROGRESS -> ProgressPage(
-                        completed.size, completed.toList(), measurements,
+                        completed.size, completed.toList(), exerciseHistory.toList(), measurements,
                         {
                             measurements = it
                             PlatformStore.write("measurements", it)
@@ -212,7 +224,8 @@ fun Project365App(isWindowFocused: Boolean, modifier: Modifier = Modifier) {
                         {
                             val backup = "PROJECT 365 BACKUP\nVersion=3.0.0\nCompleted=" +
                                 completed.joinToString(",") + "\nSettings=" + settings.encode() +
-                                "\nMeasurements=" + measurements
+                                "\nMeasurements=" + measurements + "\nExerciseHistory=" +
+                                exerciseHistory.joinToString("\n")
                             if (backupEmail.isBlank()) PlatformAudio.copyText(backup)
                             else PlatformAudio.composeEmail(backupEmail, "PROJECT 365 progress backup", backup)
                         }
@@ -580,36 +593,54 @@ private fun WorkoutPage(
 private fun formatTime(seconds:Int):String = (seconds/60).toString().padStart(2,'0') + ":" + (seconds%60).toString().padStart(2,'0')
 
 @Composable
-private fun ProgressPage(completedCount:Int,dates:List<String>,measurements:String,onMeasurementsChange:(String)->Unit) {
+private fun ProgressPage(
+    completedCount:Int,
+    dates:List<String>,
+    exerciseHistory:List<String>,
+    measurements:String,
+    onMeasurementsChange:(String)->Unit
+) {
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(15.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(13.dp)) {
             StatCard("COMPLETED SESSIONS",completedCount.toString(),"of 261 scheduled",Modifier.weight(1f))
             StatCard("YEAR COMPLETION",(completedCount/261f*100).toInt().toString()+"%","Training consistency",Modifier.weight(1f))
             StatCard("NEXT MILESTONE",when { completedCount<7 -> (7-completedCount).toString()+" sessions"; completedCount<30 -> (30-completedCount).toString()+" sessions"; completedCount<100 -> (100-completedCount).toString()+" sessions"; else -> "Keep building" },"7 · 30 · 100 · 261",Modifier.weight(1f))
         }
-        Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(15.dp)) {
-            Column(Modifier.weight(1.2f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Panel).padding(18.dp)) {
-                Text("RECENT COMPLETIONS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-                Spacer(Modifier.height(12.dp))
-                if(dates.isEmpty()) Text("Your completed workouts will appear here. Finish your first session to start your history.",color=TextMuted,fontSize=12.sp,lineHeight=18.sp)
-                else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    val recent=dates.sortedDescending().take(30)
+        Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(13.dp)) {
+            Column(Modifier.weight(.82f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Panel).padding(15.dp)) {
+                Text("COMPLETED DAYS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
+                Spacer(Modifier.height(10.dp))
+                if(dates.isEmpty()) Text("Completed sessions will appear here.",color=TextMuted,fontSize=11.sp,lineHeight=17.sp)
+                else LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                    val recent=dates.sortedDescending().take(50)
                     items(recent.size) { i ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(Panel2).padding(11.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-                            Text(recent[i],color=TextMain,fontSize=11.sp)
-                            Text("✓ COMPLETE",color=Accent,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Panel2).padding(9.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                            Text(recent[i],color=TextMain,fontSize=10.sp)
+                            Text("✓",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
             }
-            Column(Modifier.weight(.8f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Panel).padding(18.dp)) {
-                Text("MONTHLY MEASUREMENTS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-                Text("Record changes when you choose. No nutrition module.",color=TextMuted,fontSize=10.sp)
-                Spacer(Modifier.height(12.dp))
+            Column(Modifier.weight(1.25f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Panel).padding(15.dp)) {
+                Text("EXERCISE PERFORMANCE LOG",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.3.sp)
+                Text("Automatically recorded from completed timed sets.",color=TextMuted,fontSize=9.sp)
+                Spacer(Modifier.height(10.dp))
+                if(exerciseHistory.isEmpty()) Text("Finish a workout to start your exercise history.",color=TextMuted,fontSize=11.sp,lineHeight=17.sp)
+                else LazyColumn(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    val recent=exerciseHistory.asReversed().take(100)
+                    items(recent.size) { i ->
+                        Text(recent[i],Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Panel2).padding(9.dp),color=TextMain,fontSize=9.sp,lineHeight=13.sp)
+                    }
+                }
+            }
+            Column(Modifier.weight(.9f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Panel).padding(15.dp)) {
+                Text("MONTHLY MEASUREMENTS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.3.sp)
+                Text("Record changes when you choose. No nutrition module.",color=TextMuted,fontSize=9.sp,lineHeight=13.sp)
+                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value=measurements,onValueChange=onMeasurementsChange,
                     modifier=Modifier.fillMaxWidth().weight(1f),
-                    placeholder={Text("Date: …\nWeight: …\nCalves: …\nUpper leg: …\nForearms: …\nArms: …\nWaist: …",color=TextMuted)},
+                    placeholder={Text("Date: …\nWeight: …\nCalves: …\nUpper leg: …\nForearms: …\nArms: …\nWaist: …",color=TextMuted,fontSize=10.sp)},
                     minLines=7,
                     colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Accent,unfocusedBorderColor=Border,focusedTextColor=TextMain,unfocusedTextColor=TextMain)
                 )
