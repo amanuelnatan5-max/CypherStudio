@@ -101,6 +101,24 @@ jobs:
           if (!(Select-String -Path (Join-Path $source 'MainWindow.xaml') -Pattern 'ShowInTaskbar="False"' -Quiet)) { throw 'Taskbar hiding was not enabled.' }
           if (!(Select-String -Path (Join-Path $source 'MainWindow.xaml.cs') -Pattern 'RegisterHotKey' -Quiet)) { throw 'Full-screen keyboard shortcut registration missing.' }
 
+      - name: Inspect app source before media upgrade
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
+          Write-Output '===== MAIN WINDOW XAML ====='
+          Get-Content (Join-Path $source 'MainWindow.xaml')
+          Write-Output '===== MAIN WINDOW CSHARP ====='
+          Get-Content (Join-Path $source 'MainWindow.xaml.cs')
+          Write-Output '===== PROJECT CSPROJ ====='
+          Get-Content (Join-Path $source 'Project365.Desktop.csproj')
+          Write-Output '===== HTML INITIAL STRUCTURE ====='
+          $htmlPath = Join-Path $source 'Assets\Project365.html'
+          $lines = Get-Content $htmlPath
+          Write-Output ("HTML line count: {0}" -f $lines.Length)
+          $lines | Select-Object -First 260
+          Write-Output '===== HTML FUNCTIONS AND IMPORTANT ELEMENTS ====='
+          Select-String -Path $htmlPath -Pattern 'function |const .*=>|let .*=>|id="|<audio|<video|sound|music|exercise|workout|timer|completeSet|startWorkout|nextExercise|rest' |
+            Select-Object -First 280 | ForEach-Object { $_.Line }
+
       - name: Restore and publish self-contained desktop app
         run: |
           $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
