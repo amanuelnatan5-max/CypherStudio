@@ -49,7 +49,7 @@ compose.desktop {
             packageVersion = "3.0.0"
             description = "Your 2027 bodyweight training companion"
             vendor = "PROJECT 365"
-            modules("java.desktop", "java.prefs", "java.speech")
+            modules("java.desktop", "java.prefs")
             windows {
                 menuGroup = "PROJECT 365"
                 shortcut = true
