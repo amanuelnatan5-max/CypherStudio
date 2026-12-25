@@ -3,6 +3,10 @@ package com.project365
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.util.prefs.Preferences
+import java.awt.Desktop
+import java.net.URI
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
@@ -103,6 +107,17 @@ actual object PlatformAudio {
                     .redirectErrorStream(true).start().waitFor()
             } catch(_:Exception) {}
         },"P365-Coach").apply { isDaemon=true; start() }
+    }
+
+    actual fun composeEmail(to:String,subject:String,body:String) {
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.MAIL)) {
+                val sub = URLEncoder.encode(subject, StandardCharsets.UTF_8)
+                val msg = URLEncoder.encode(body, StandardCharsets.UTF_8)
+                val recipient = to.trim()
+                Desktop.getDesktop().mail(URI.create("mailto:" + recipient + "?subject=" + sub + "&body=" + msg))
+            } else copyText(body)
+        } catch (_: Exception) { copyText(body) }
     }
 
     actual fun copyText(text:String) {

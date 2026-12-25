@@ -11,4 +11,5 @@ expect object PlatformAudio {
     fun serviceBell()
     fun speak(text: String, volume: Float = 0.85f)
     fun copyText(text: String)
+    fun composeEmail(to: String, subject: String, body: String)
 }

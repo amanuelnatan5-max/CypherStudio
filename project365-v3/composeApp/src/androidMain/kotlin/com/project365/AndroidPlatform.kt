@@ -1,6 +1,8 @@
 package com.project365
 
 import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
 import android.content.ClipboardManager
 import android.content.Context
 import android.media.AudioFormat
@@ -127,6 +129,19 @@ actual object PlatformAudio {
             it.setPitch(.92f)
             it.speak(text.take(220), TextToSpeech.QUEUE_FLUSH, null, "p365-" + System.currentTimeMillis())
         }
+    }
+
+    actual fun composeEmail(to:String,subject:String,body:String) {
+        if (!AndroidServices.hasContext()) return
+        try {
+            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                data = Uri.parse("mailto:")
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(to.trim()))
+                putExtra(Intent.EXTRA_SUBJECT, subject)
+                putExtra(Intent.EXTRA_TEXT, body)
+            }
+            AndroidServices.context.startActivity(intent)
+        } catch (_: Exception) { copyText(body) }
     }
 
     actual fun copyText(text: String) {

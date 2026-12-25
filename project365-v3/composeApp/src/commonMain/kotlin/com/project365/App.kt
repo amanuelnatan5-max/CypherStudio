@@ -213,7 +213,8 @@ fun Project365App(isWindowFocused: Boolean, modifier: Modifier = Modifier) {
                             val backup = "PROJECT 365 BACKUP\nVersion=3.0.0\nCompleted=" +
                                 completed.joinToString(",") + "\nSettings=" + settings.encode() +
                                 "\nMeasurements=" + measurements
-                            PlatformAudio.copyText(backup)
+                            if (backupEmail.isBlank()) PlatformAudio.copyText(backup)
+                            else PlatformAudio.composeEmail(backupEmail, "PROJECT 365 progress backup", backup)
                         }
                     )
                 }
@@ -668,9 +669,9 @@ private fun SettingsPage(
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value=backupEmail,onValueChange=onBackupEmail,modifier=Modifier.fillMaxWidth(),placeholder={Text("your@email.com")},colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Accent,unfocusedBorderColor=Border,focusedTextColor=TextMain,unfocusedTextColor=TextMain))
             Spacer(Modifier.height(10.dp))
-            PrimaryButton("COPY PROGRESS BACKUP",onBackup,Modifier.fillMaxWidth())
+            PrimaryButton("OPEN BACKUP EMAIL",onBackup,Modifier.fillMaxWidth())
             Spacer(Modifier.height(7.dp))
-            Text("The backup is copied to your clipboard; paste it into an email or save it somewhere safe.",color=TextMuted,fontSize=9.sp,lineHeight=14.sp)
+            Text("Your mail app opens with the progress backup filled in. Review it and press Send. If no mail app is available, the backup is copied to your clipboard.",color=TextMuted,fontSize=9.sp,lineHeight=14.sp)
             Spacer(Modifier.weight(1f))
             Text("PROJECT 365 · NATIVE EDITION 3.0.0",color=TextMuted,fontSize=9.sp,letterSpacing=1.1.sp)
         }
