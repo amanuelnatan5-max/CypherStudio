@@ -244,7 +244,7 @@ private fun CalendarScreen(
                         }
                     }
                     val first = LocalDate(2027, month, 1)
-                    val offset = first.dayOfWeek.isoDayNumber - 1
+                    val offset = first.dayOfWeek.ordinal
                     val cells = (0 until 42).map { first.plus(DatePeriod(days = it - offset)) }
                     cells.chunked(7).forEach { week ->
                         Row(Modifier.fillMaxWidth()) {
@@ -520,7 +520,7 @@ private fun monthName(month: Int): String = listOf(
 
 private fun weekdayName(date: LocalDate): String = listOf(
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
-)[date.dayOfWeek.isoDayNumber - 1]
+)[date.dayOfWeek.ordinal]
 
 private fun formatTime(seconds: Int): String {
     val safe = seconds.coerceAtLeast(0)
