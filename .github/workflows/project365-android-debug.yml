@@ -1,0 +1,54 @@
+name: PROJECT 365 v3 - Android installable debug APK
+
+on:
+  push:
+    branches:
+      - project365-kmp-v3
+    paths:
+      - 'composeApp/**'
+      - 'androidApp/**'
+      - 'gradle/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/project365-android-debug.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    name: Build installable Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android API 37.1
+        run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Build signed debug APK
+        run: gradle :androidApp:assembleDebug --no-daemon --max-workers=2
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROJECT_365_v3.1.0_Android_Installable
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
