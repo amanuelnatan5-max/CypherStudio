@@ -13,7 +13,11 @@ kotlin {
 
 android {
     namespace = "com.project365"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "com.project365"
         minSdk = 26
