@@ -1,8 +1,12 @@
-plugins { id("com.android.application") }
+plugins {
+    id("com.android.application")
+    kotlin("android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
 
 android {
     namespace = "com.project365"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.project365"
         minSdk = 26
@@ -13,6 +17,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
     }
 }
 dependencies {
