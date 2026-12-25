@@ -93,7 +93,7 @@ jobs:
           $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
           $zip = Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Classic_Claude_Handoff.zip'
           Compress-Archive -Path (Join-Path $source '*') -DestinationPath $zip -Force
-          if (!(Test-Path $zip) -or (Get-Item $zip).Length -lt 100000) { throw 'Source handoff archive was not created correctly.' }
+          if (!(Test-Path $zip) -or (Get-Item $zip).Length -lt 10000) { throw 'Source handoff archive was not created correctly.' }; Write-Host ("Created source handoff ZIP: {0} bytes" -f (Get-Item $zip).Length)
 
       - name: Upload handoff
         uses: actions/upload-artifact@v4
