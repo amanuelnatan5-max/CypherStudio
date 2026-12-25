@@ -1,0 +1,104 @@
+name: Export PROJECT 365 Classic source for Claude
+
+on:
+  push:
+    branches:
+      - project365-classic-restore
+    paths:
+      - 'Project365Native/**'
+      - 'CLAUDE_PROMPT.md'
+      - 'README_CLASSIC.md'
+      - '.github/workflows/export-classic-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-classic-source:
+    name: Extract and package classic WPF source
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out classic restore branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Extract original .NET desktop project
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
+          New-Item -ItemType Directory -Force -Path $source | Out-Null
+          $parts = Get-ChildItem 'Project365Native\source.b64.*' | Sort-Object Name
+          if ($parts.Count -ne 13) { throw "Expected 13 source archive parts, found $($parts.Count)." }
+          $encoded = ($parts | ForEach-Object { Get-Content -Raw $_.FullName }) -join ''
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source.zip'
+          [System.IO.File]::WriteAllBytes($archive, [System.Convert]::FromBase64String($encoded))
+          Expand-Archive -LiteralPath $archive -DestinationPath $source -Force
+          if (!(Test-Path (Join-Path $source 'Project365.Desktop.csproj'))) { throw 'WPF desktop project not found.' }
+          if (!(Test-Path (Join-Path $source 'MainWindow.xaml'))) { throw 'MainWindow.xaml not found.' }
+          if (!(Test-Path (Join-Path $source 'Assets\Project365.html'))) { throw 'Classic HTML UI not found.' }
+
+      - name: Apply classic v2.1 UI polish
+        run: |
+          $parts = Get-ChildItem 'Project365Native\polish.b64.*' | Sort-Object Name
+          if ($parts.Count -ne 3) { throw "Expected 3 polish parts, found $($parts.Count)." }
+          $encoded = ($parts | ForEach-Object { (Get-Content -Raw $_.FullName).Trim() }) -join ''
+          $compressed = [System.Convert]::FromBase64String($encoded)
+          $memory = [System.IO.MemoryStream]::new($compressed)
+          $gzip = [System.IO.Compression.GzipStream]::new($memory, [System.IO.Compression.CompressionMode]::Decompress)
+          $reader = [System.IO.StreamReader]::new($gzip)
+          $patch = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\apply-polish.py'
+          [System.IO.File]::WriteAllText($patch, $reader.ReadToEnd(), [System.Text.UTF8Encoding]::new($false))
+          $reader.Dispose(); $gzip.Dispose(); $memory.Dispose()
+          python $patch (Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source')
+          if ($LASTEXITCODE -ne 0) { throw 'Classic v2.1 polish patch failed.' }
+
+      - name: Apply automatic workout and service bell update
+        run: |
+          $encoded = (Get-Content -Raw 'Project365Native\workout-update.b64').Trim()
+          $compressed = [System.Convert]::FromBase64String($encoded)
+          $memory = [System.IO.MemoryStream]::new($compressed)
+          $gzip = [System.IO.Compression.GzipStream]::new($memory, [System.IO.Compression.CompressionMode]::Decompress)
+          $reader = [System.IO.StreamReader]::new($gzip)
+          $patch = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\apply-workout-update.py'
+          [System.IO.File]::WriteAllText($patch, $reader.ReadToEnd(), [System.Text.UTF8Encoding]::new($false))
+          $reader.Dispose(); $gzip.Dispose(); $memory.Dispose()
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
+          python $patch $source
+          if ($LASTEXITCODE -ne 0) { throw 'Automatic workout/service-bell patch failed.' }
+          $html = Join-Path $source 'Assets\Project365.html'
+          if (!(Select-String -Path $html -Pattern 'Skip break' -Quiet)) { throw 'Skip break UI missing.' }
+          if (!(Select-String -Path $html -Pattern 'window.setWorkoutWindowActive' -Quiet)) { throw 'Workout focus bridge missing.' }
+
+      - name: Remove generated archive files and check classic-window rules
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
+          Remove-Item (Join-Path $source 'source.zip') -ErrorAction SilentlyContinue
+          $window = Join-Path $source 'MainWindow.xaml'
+          $code = Join-Path $source 'MainWindow.xaml.cs'
+          if (Select-String -Path $window -Pattern 'ShowInTaskbar="False"' -Quiet) { throw 'Taskbar hiding is prohibited in the classic source bundle.' }
+          if (Select-String -Path $code -Pattern 'ShowInTaskbar\s*=\s*false' -Quiet) { throw 'Taskbar hiding is prohibited in the classic source bundle.' }
+          if (Test-Path (Join-Path $source 'Assets\p365-v24.js')) { Remove-Item (Join-Path $source 'Assets\p365-v24.js') }
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'CLAUDE_PROMPT.md') $source
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'README_CLASSIC.md') $source
+
+      - name: Create conventional source handoff ZIP
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
+          $zip = Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Classic_Claude_Handoff.zip'
+          Compress-Archive -Path (Join-Path $source '*') -DestinationPath $zip -Force
+          if (!(Test-Path $zip) -or (Get-Item $zip).Length -lt 100000) { throw 'Source handoff archive was not created correctly.' }
+
+      - name: Upload handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROJECT_365_Classic_Source_Handoff
+          path: PROJECT_365_Classic_Claude_Handoff.zip
+          if-no-files-found: error
+          retention-days: 30

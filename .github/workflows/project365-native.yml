@@ -3,7 +3,7 @@ name: Build PROJECT 365 Windows Desktop
 on:
   push:
     branches:
-      - project365-native-desktop
+      - project365-classic-restore
     paths:
       - 'Project365Native/**'
       - '.github/workflows/project365-native.yml'
