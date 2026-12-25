@@ -115,6 +115,10 @@ jobs:
           $lines = Get-Content $htmlPath
           Write-Output ("HTML line count: {0}" -f $lines.Length)
           $lines | Select-Object -First 260
+          Write-Output '===== HTML BODY AND SCRIPT LINES 261-353 ====='
+          for ($i = 261; $i -le $lines.Length; $i++) {
+            Write-Output ("L{0}: {1}" -f $i, $lines[$i - 1])
+          }
           Write-Output '===== HTML FUNCTIONS AND IMPORTANT ELEMENTS ====='
           Select-String -Path $htmlPath -Pattern 'function |const .*=>|let .*=>|id="|<audio|<video|sound|music|exercise|workout|timer|completeSet|startWorkout|nextExercise|rest' |
             Select-Object -First 280 | ForEach-Object { $_.Line }
