@@ -57,7 +57,7 @@ object WorkoutPlan {
     private val schedule = mapOf(
         DayOfWeek.MONDAY to listOf("standing-calf-raise", "squat", "bulgarian-split-squat", "reverse-crunch", "push-up"),
         DayOfWeek.TUESDAY to listOf("wrist-curl", "reverse-wrist-curl", "hammer-curl", "self-resisted-curl", "diamond-push-up"),
-        DayOfWeek.WEDNESDAY to listOf("single-leg-calf-raise", "lunge", "glute-bridge", "leg-raise", "plank"),
+        DayOfWeek.WEDNESDAY to listOf("single-leg-calf-raise", "lunge", "glute-bridge", "leg-raise", "plank", "push-up"),
         DayOfWeek.FRIDAY to listOf("standing-calf-raise", "squat", "wrist-curl", "reverse-crunch", "plank"),
         DayOfWeek.SATURDAY to listOf("single-leg-calf-raise", "grip-hold", "hammer-curl", "close-grip-push-up", "push-up")
     )
