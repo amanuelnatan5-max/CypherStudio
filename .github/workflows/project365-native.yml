@@ -47,15 +47,6 @@ jobs:
           if (!(Test-Path (Join-Path $source 'Project365.Desktop.csproj'))) {
             throw 'The desktop project file was not found in the source archive.'
           }
-          Compress-Archive -Path (Join-Path $source '*') -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Source_Snapshot.zip') -Force
-
-      - name: Upload temporary source snapshot for the workout-flow update
-        uses: actions/upload-artifact@v4
-        with:
-          name: PROJECT_365_Source_Snapshot
-          path: PROJECT_365_Source_Snapshot.zip
-          retention-days: 3
-
       - name: Apply PROJECT 365 v2.1 motion and sound polish
         run: |
           $parts = Get-ChildItem 'Project365Native\polish.b64.*' | Sort-Object Name
@@ -73,6 +64,24 @@ jobs:
           $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
           python $patch $source
           if ($LASTEXITCODE -ne 0) { throw 'The PROJECT 365 motion/sound patch failed.' }
+
+      - name: Apply PROJECT 365 v2.2 automatic workout flow and service bell
+        run: |
+          $encoded = (Get-Content -Raw 'Project365Native\workout-update.b64').Trim()
+          $compressed = [System.Convert]::FromBase64String($encoded)
+          $memory = [System.IO.MemoryStream]::new($compressed)
+          $gzip = [System.IO.Compression.GzipStream]::new($memory, [System.IO.Compression.CompressionMode]::Decompress)
+          $reader = [System.IO.StreamReader]::new($gzip)
+          $patch = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\apply-workout-update.py'
+          [System.IO.File]::WriteAllText($patch, $reader.ReadToEnd(), [System.Text.UTF8Encoding]::new($false))
+          $reader.Dispose()
+          $gzip.Dispose()
+          $memory.Dispose()
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Project365Native\source'
+          python $patch $source
+          if ($LASTEXITCODE -ne 0) { throw 'The PROJECT 365 automatic workout update failed.' }
+          if (!(Select-String -Path (Join-Path $source 'Assets\Project365.html') -Pattern 'Skip break' -Quiet)) { throw 'Skip break control missing.' }
+          if (!(Select-String -Path (Join-Path $source 'Assets\Project365.html') -Pattern 'window.setWorkoutWindowActive' -Quiet)) { throw 'Workout focus-pause bridge missing.' }
 
       - name: Restore and publish self-contained desktop app
         run: |
@@ -116,7 +125,7 @@ jobs:
           if (!(Test-Path $setup)) { throw 'The PROJECT 365 installer was not created.' }
           Copy-Item $setup (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Setup.exe') -Force
           @'
-          PROJECT 365 Windows Desktop v2.1.0
+          PROJECT 365 Windows Desktop v2.2.0
 
           Run PROJECT_365_Setup.exe to install the native WPF desktop app.
           The application opens in its own Windows window and does not launch Chrome or Edge as a visible browser.
@@ -124,15 +133,15 @@ jobs:
           Workout data is stored in %LOCALAPPDATA%\PROJECT365\WebView2Profile and is not removed by uninstall.
           '@ | Set-Content -Encoding UTF8 (Join-Path $env:GITHUB_WORKSPACE 'INSTALL_README.txt')
           Compress-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Setup.exe'), (Join-Path $env:GITHUB_WORKSPACE 'INSTALL_README.txt') `
-            -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_v2.1.0_Windows.zip') -Force
+            -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_v2.2.0_Windows.zip') -Force
 
       - name: Upload Windows installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PROJECT_365_v2.1.0_Windows_Installer
+          name: PROJECT_365_v2.2.0_Windows_Installer
           path: |
             PROJECT_365_Setup.exe
-            PROJECT_365_v2.1.0_Windows.zip
+            PROJECT_365_v2.2.0_Windows.zip
             INSTALL_README.txt
           if-no-files-found: error
           retention-days: 30
