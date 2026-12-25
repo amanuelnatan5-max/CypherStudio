@@ -34,7 +34,7 @@ jobs:
       - name: Install Android API 37
         shell: pwsh
         run: |
-          sdkmanager 'platforms;android-37' 'build-tools;36.0.0'
+          sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
           if ($LASTEXITCODE -ne 0) { throw 'Android SDK installation failed.' }
       - name: Set up Gradle 9.6
         uses: gradle/actions/setup-gradle@v4
@@ -81,7 +81,7 @@ jobs:
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
       - name: Install Android API 37
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
       - name: Set up Gradle 9.6
         uses: gradle/actions/setup-gradle@v4
         with:
