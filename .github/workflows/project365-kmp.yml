@@ -6,6 +6,7 @@ on:
       - project365-kmp-v3
     paths:
       - 'composeApp/**'
+      - 'androidApp/**'
       - 'gradle/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -87,7 +88,7 @@ jobs:
         with:
           gradle-version: '9.6.0'
       - name: Compile and build release APK
-        run: gradle :composeApp:assembleRelease --no-daemon --max-workers=2
+        run: gradle :androidApp:assembleRelease --no-daemon --max-workers=2
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:

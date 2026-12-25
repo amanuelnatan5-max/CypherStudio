@@ -2,43 +2,43 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
 
 kotlin {
-    androidTarget()
-    jvm("desktop")
-    sourceSets {
-        commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.components.resources)
-            implementation(libs.kotlinx.datetime)
+    android {
+        namespace = "com.project365.shared"
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 1
+            }
         }
-        androidMain.dependencies {
-            implementation(libs.androidx.activity.compose)
-        }
-        desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
-        }
-    }
-}
-
-android {
-    namespace = "com.project365"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig {
-        applicationId = "com.project365"
         minSdk = 24
-        targetSdk = 37
-        versionCode = 300
-        versionName = "3.0.0"
+        androidResources {
+            enable = true
+        }
+    }
+
+    jvm("desktop")
+
+    sourceSets {
+        val commonMain by getting {
+            dependencies {
+                implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+                implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+                implementation("org.jetbrains.compose.material3:material3:1.13.0")
+                implementation("org.jetbrains.compose.ui:ui:1.13.0")
+                implementation("org.jetbrains.compose.components:components-resources:1.13.0")
+                implementation(libs.kotlinx.datetime)
+            }
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation("org.jetbrains.compose.desktop:desktop-jvm:1.13.0")
+            }
+        }
     }
 }
 

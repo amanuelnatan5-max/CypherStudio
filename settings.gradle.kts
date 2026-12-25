@@ -5,4 +5,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "PROJECT-365"
-include(":composeApp")
+include(":composeApp", ":androidApp")

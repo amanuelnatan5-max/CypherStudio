@@ -1,6 +1,6 @@
 # PROJECT 365 — Native Edition v3
 
-A Windows-first bodyweight workout companion built with Kotlin and Compose Multiplatform. The shared UI and workout rules also target Android.
+A Windows-first bodyweight workout companion built with Kotlin and Compose Multiplatform. The shared UI and workout rules also target Android through a separate native Android entry-point module.
 
 ## What is in this first v3 source milestone
 
@@ -32,7 +32,7 @@ Windows desktop installer (from a terminal after the wrapper is available):
 
 Android release APK:
 
-    .\gradlew.bat :composeApp:assembleRelease
+    .\gradlew.bat :androidApp:assembleRelease
 
 Artifacts are produced by the GitHub Actions workflow **PROJECT 365 v3 - Native multiplatform build**.
 
