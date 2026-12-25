@@ -63,7 +63,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: PROJECT_365_v3.0.0_Windows
+          name: PROJECT_365_v3.1.0_Windows
           path: composeApp/build/compose/binaries/main-release/**
           if-no-files-found: error
           retention-days: 30
@@ -92,7 +92,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: PROJECT_365_v3.0.0_Android
+          name: PROJECT_365_v3.1.0_Android
           path: androidApp/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30

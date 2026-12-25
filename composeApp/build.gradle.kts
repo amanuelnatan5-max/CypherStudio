@@ -48,7 +48,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "PROJECT 365"
-            packageVersion = "3.0.0"
+            packageVersion = "3.1.0"
             description = "Your 2027 bodyweight training companion"
             vendor = "PROJECT 365"
             windows {

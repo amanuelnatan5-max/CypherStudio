@@ -21,6 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextField
+import com.project365.audio.WorkoutAudio
+import com.project365.storage.BackupExporter
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -88,6 +94,16 @@ fun Project365App() {
         )
     }
 
+    var achievements by remember {
+        mutableStateOf(ProgressStorage.loadValue("achievements").split('|').filter(String::isNotBlank).toSet())
+    }
+    var measurements by remember { mutableStateOf(ProgressStorage.loadValue("measurements")) }
+    var musicEnabled by remember { mutableStateOf(ProgressStorage.loadValue("musicEnabled", "true") == "true") }
+    var musicVolume by remember { mutableStateOf(ProgressStorage.loadValue("musicVolume", "0.13").toFloatOrNull() ?: 0.13f) }
+    var coachEnabled by remember { mutableStateOf(ProgressStorage.loadValue("coachEnabled", "true") == "true") }
+    var coachVolume by remember { mutableStateOf(ProgressStorage.loadValue("coachVolume", "0.88").toFloatOrNull() ?: 0.88f) }
+    var unlockedAchievement by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(session.state.isRunning, session.state.phase) {
         while (session.state.isRunning) {
             delay(1000)
@@ -97,14 +113,67 @@ fun Project365App() {
 
     LaunchedEffect(windowInfo.isWindowFocused, tab) {
         if (!windowInfo.isWindowFocused || tab != AppTab.WORKOUT) session.pause()
+        else session.resume()
+    }
+
+    LaunchedEffect(windowInfo.isWindowFocused, tab, session.state.isRunning, musicEnabled, musicVolume) {
+        if (windowInfo.isWindowFocused && tab == AppTab.WORKOUT && session.state.isRunning && musicEnabled) {
+            WorkoutAudio.startMusic(musicVolume)
+        } else {
+            WorkoutAudio.stopMusic()
+            WorkoutAudio.stopSpeech()
+        }
+    }
+
+    LaunchedEffect(session.state.phase, session.state.exerciseIndex, session.state.setNumber, tab, windowInfo.isWindowFocused, coachEnabled) {
+        if (tab != AppTab.WORKOUT || !windowInfo.isWindowFocused) return@LaunchedEffect
+        val state = session.state
+        when (state.phase) {
+            SessionPhase.READY -> Unit
+            SessionPhase.EXERCISE -> {
+                val name = state.currentExercise?.name ?: "your exercise"
+                val line = if (state.setNumber == 1) "Up next, " + name + ". Let's go."
+                    else "Good work. Set " + state.setNumber + ". Keep it steady."
+                if (coachEnabled) WorkoutAudio.speak(line, coachVolume, 0.92f)
+            }
+            SessionPhase.REST -> {
+                WorkoutAudio.playServiceBell()
+                if (coachEnabled) WorkoutAudio.speak(
+                    if (state.restMovesToNextExercise) "Set complete. Breathe, reset, and get ready for the next movement."
+                    else "Nice work. Take your break. Breathe and reset.",
+                    coachVolume, 0.90f
+                )
+            }
+            SessionPhase.COMPLETE -> {
+                WorkoutAudio.stopMusic()
+                WorkoutAudio.playServiceBell(true)
+                if (coachEnabled) WorkoutAudio.speak("That's the session. Nice work today.", coachVolume, 0.90f)
+            }
+        }
     }
 
     LaunchedEffect(session.state.phase, selectedDate) {
         if (session.state.phase == SessionPhase.COMPLETE) {
             val key = selectedDate.toString()
-            if (key !in completedDays) {
-                completedDays = completedDays + key
-                ProgressStorage.saveCompletedDates(completedDays.sorted().joinToString("|"))
+            val updatedDates = if (key in completedDays) completedDays else completedDays + key
+            if (updatedDates != completedDays) {
+                completedDays = updatedDates
+                ProgressStorage.saveCompletedDates(updatedDates.sorted().joinToString("|"))
+            }
+            val count = updatedDates.size
+            val milestones = listOf(
+                Triple("first", 1, "First Session"),
+                Triple("seven", 7, "Seven Sessions"),
+                Triple("thirty", 30, "Thirty Sessions"),
+                Triple("hundred", 100, "Century Club"),
+                Triple("year", 261, "Project 365 Finisher")
+            )
+            val fresh = milestones.firstOrNull { count >= it.second && it.first !in achievements }
+            if (fresh != null) {
+                val updatedAchievements = achievements + fresh.first
+                achievements = updatedAchievements
+                ProgressStorage.saveValue("achievements", updatedAchievements.sorted().joinToString("|"))
+                unlockedAchievement = fresh.third
             }
         }
     }
@@ -138,11 +207,42 @@ fun Project365App() {
                             selectedDate, session,
                             onBackToCalendar = { session.pause(); tab = AppTab.CALENDAR }
                         )
-                        AppTab.PROGRESS -> ProgressScreen(completedDays)
-                        AppTab.SETTINGS -> SettingsScreen()
+                        AppTab.PROGRESS -> ProgressScreen(
+                            completedDays = completedDays,
+                            measurements = measurements,
+                            selectedDate = selectedDate,
+                            achievements = achievements,
+                            onSaveMeasurement = { measurements = it; ProgressStorage.saveValue("measurements", it) },
+                            onBackup = { BackupExporter.export(makeBackupJson(completedDays, measurements, achievements)) }
+                        )
+                        AppTab.SETTINGS -> SettingsScreen(
+                            musicEnabled = musicEnabled,
+                            onMusicEnabled = { musicEnabled = it; ProgressStorage.saveValue("musicEnabled", it.toString()) },
+                            musicVolume = musicVolume,
+                            onMusicVolume = { musicVolume = it; ProgressStorage.saveValue("musicVolume", it.toString()); WorkoutAudio.setMusicVolume(it) },
+                            coachEnabled = coachEnabled,
+                            onCoachEnabled = { coachEnabled = it; ProgressStorage.saveValue("coachEnabled", it.toString()); if (!it) WorkoutAudio.stopSpeech() },
+                            coachVolume = coachVolume,
+                            onCoachVolume = { coachVolume = it; ProgressStorage.saveValue("coachVolume", it.toString()) }
+                        )
                     }
                 }
             }
+        }
+        if (unlockedAchievement != null) {
+            AlertDialog(
+                onDismissRequest = { unlockedAchievement = null },
+                containerColor = Panel,
+                title = { Text("ACHIEVEMENT UNLOCKED", color = Accent, fontWeight = FontWeight.Black) },
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text("✦", color = Accent, fontSize = 48.sp, fontWeight = FontWeight.Black)
+                        Text(unlockedAchievement ?: "", color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                        Text("Consistency is taking shape. Keep going.", color = TextMuted, textAlign = TextAlign.Center, fontSize = 12.sp)
+                    }
+                },
+                confirmButton = { Button(onClick = { unlockedAchievement = null }) { Text("CONTINUE") } }
+            )
         }
     }
 }
@@ -446,10 +546,27 @@ private fun WorkoutScreen(date: LocalDate, session: WorkoutSessionController, on
 }
 
 @Composable
-private fun ProgressScreen(completedDays: Set<String>) {
+private fun ProgressScreen(
+    completedDays: Set<String>,
+    measurements: String,
+    selectedDate: LocalDate,
+    achievements: Set<String>,
+    onSaveMeasurement: (String) -> Unit,
+    onBackup: () -> Unit
+) {
     val ordered = completedDays.sorted()
     val count = ordered.size
     val ratio = (count / 261f).coerceIn(0f, 1f)
+    val monthKey = selectedDate.year.toString() + "-" + selectedDate.monthNumber.toString().padStart(2, '0')
+    val latest = measurements.lineSequence().lastOrNull { it.startsWith(monthKey + "|") }
+    val parts = latest?.split('|').orEmpty()
+    var weight by remember(monthKey, measurements) { mutableStateOf(parts.getOrNull(1).orEmpty()) }
+    var chest by remember(monthKey, measurements) { mutableStateOf(parts.getOrNull(2).orEmpty()) }
+    var waist by remember(monthKey, measurements) { mutableStateOf(parts.getOrNull(3).orEmpty()) }
+    var arms by remember(monthKey, measurements) { mutableStateOf(parts.getOrNull(4).orEmpty()) }
+    var thighs by remember(monthKey, measurements) { mutableStateOf(parts.getOrNull(5).orEmpty()) }
+    var calves by remember(monthKey, measurements) { mutableStateOf(parts.getOrNull(6).orEmpty()) }
+
     Column(Modifier.fillMaxSize().padding(28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         Text("PROGRESS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Text("Proof of consistency.", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black)
@@ -468,10 +585,101 @@ private fun ProgressScreen(completedDays: Set<String>) {
                 Text("Five scheduled training days each week, with two recovery days.", color = TextMuted, fontSize = 12.sp)
             }
         }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), border = BorderStroke(1.dp, Border), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("MONTHLY MEASUREMENTS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                Text(monthKey + " · Record your monthly check-in", color = TextMuted, fontSize = 11.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasureField("Weight kg", weight, { weight = it }, Modifier.weight(1f))
+                    MeasureField("Chest cm", chest, { chest = it }, Modifier.weight(1f))
+                    MeasureField("Waist cm", waist, { waist = it }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasureField("Arms cm", arms, { arms = it }, Modifier.weight(1f))
+                    MeasureField("Thighs cm", thighs, { thighs = it }, Modifier.weight(1f))
+                    MeasureField("Calves cm", calves, { calves = it }, Modifier.weight(1f))
+                }
+                Button(
+                    onClick = {
+                        val row = listOf(monthKey, weight, chest, waist, arms, thighs, calves).joinToString("|")
+                        val prior = measurements.lineSequence().filter { it.isNotBlank() && !it.startsWith(monthKey + "|") }.toList()
+                        onSaveMeasurement((prior + row).joinToString("\n"))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background)
+                ) { Text("SAVE MONTHLY CHECK-IN", fontWeight = FontWeight.Black) }
+
+                val history = measurements.lineSequence().filter { it.isNotBlank() }.toList().takeLast(6).reversed()
+                if (history.isNotEmpty()) {
+                    Text("RECENT CHECK-INS", color = Accent, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    history.forEach { line ->
+                        val fields = line.split('|')
+                        Text(
+                            fields.getOrNull(0).orEmpty() + "   ·   Weight " +
+                                fields.getOrNull(1).orEmpty().ifBlank { "—" } + " kg   ·   Waist " +
+                                fields.getOrNull(3).orEmpty().ifBlank { "—" } + " cm",
+                            color = TextMuted, fontSize = 10.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), border = BorderStroke(1.dp, Border), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("ACHIEVEMENTS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                listOf(
+                    Triple("first", "First Session", 1),
+                    Triple("seven", "Seven Sessions", 7),
+                    Triple("thirty", "Thirty Sessions", 30),
+                    Triple("hundred", "Century Club", 100),
+                    Triple("year", "Project 365 Finisher", 261)
+                ).forEach { item ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text(item.second, color = if (item.first in achievements) TextPrimary else TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (item.first in achievements) "UNLOCKED" else item.third.toString() + " completed sessions", color = TextMuted, fontSize = 9.sp)
+                        }
+                        Text(if (item.first in achievements) "✦" else "◇", color = if (item.first in achievements) Accent else TextMuted, fontSize = 20.sp)
+                    }
+                }
+            }
+        }
+
+        Button(onClick = onBackup, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background)) {
+            Text("EMAIL / SHARE BACKUP", fontWeight = FontWeight.Black)
+        }
+
         Text("RECENT COMPLETIONS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
         if (ordered.isEmpty()) Text("Your completed sessions will appear here.", color = TextMuted, fontSize = 13.sp)
         else ordered.takeLast(12).reversed().forEach { Text("✓   " + it, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
     }
+}
+
+@Composable
+private fun MeasureField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
+        label = { Text(label, fontSize = 9.sp) },
+        singleLine = true,
+        modifier = modifier,
+        textStyle = MaterialTheme.typography.bodySmall,
+        shape = RoundedCornerShape(11.dp)
+    )
+}
+
+private fun makeBackupJson(completed: Set<String>, measurements: String, achievements: Set<String>): String {
+    fun quote(value: String): String = "\"" + value
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n") + "\""
+    val dates = completed.sorted().joinToString(",") { quote(it) }
+    val rows = measurements.lineSequence().filter { it.isNotBlank() }.joinToString(",") { quote(it) }
+    val awards = achievements.sorted().joinToString(",") { quote(it) }
+    return "{\"app\":\"PROJECT 365\",\"version\":\"3.1.0\",\"completedDates\":[" +
+        dates + "],\"measurements\":[" + rows + "],\"achievements\":[" + awards + "]}"
 }
 
 @Composable
@@ -485,12 +693,50 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(
+    musicEnabled: Boolean,
+    onMusicEnabled: (Boolean) -> Unit,
+    musicVolume: Float,
+    onMusicVolume: (Float) -> Unit,
+    coachEnabled: Boolean,
+    onCoachEnabled: (Boolean) -> Unit,
+    coachVolume: Float,
+    onCoachVolume: (Float) -> Unit
+) {
     Column(Modifier.fillMaxSize().padding(28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         Text("SETTINGS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Text("Keep it simple.", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), border = BorderStroke(1.dp, Border), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("WORKOUT SOUNDTRACK & COACH", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Motivational music", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Original instrumental loop during an active session.", color = TextMuted, fontSize = 10.sp)
+                    }
+                    Switch(checked = musicEnabled, onCheckedChange = onMusicEnabled)
+                }
+                Text("Music volume " + (musicVolume * 100).toInt().toString() + "%", color = TextMuted, fontSize = 10.sp)
+                Slider(value = musicVolume, onValueChange = onMusicVolume, valueRange = 0f..0.30f)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Friendly coach cues", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Short English prompts only at exercise and rest transitions.", color = TextMuted, fontSize = 10.sp)
+                    }
+                    Switch(checked = coachEnabled, onCheckedChange = onCoachEnabled)
+                }
+                Text("Coach volume " + (coachVolume * 100).toInt().toString() + "%", color = TextMuted, fontSize = 10.sp)
+                Slider(value = coachVolume, onValueChange = onCoachVolume, valueRange = 0f..1f)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { WorkoutAudio.playServiceBell() }, modifier = Modifier.weight(1f)) { Text("TEST SERVICE BELL") }
+                    Button(onClick = { WorkoutAudio.speak("Good to have you here. Let's get to work.", coachVolume, .92f) }, modifier = Modifier.weight(1f), enabled = coachEnabled) { Text("PREVIEW COACH") }
+                }
+                Text("The voice uses the best available English voice on this device. Music and prompts pause when the app loses focus.", color = TextMuted, fontSize = 10.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), border = BorderStroke(1.dp, Border), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("WORKOUT BEHAVIOR", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
                 SettingLine("Default sets", "2 sets per exercise")
                 SettingLine("Work interval", "40 seconds")
                 SettingLine("Recovery interval", "20 seconds")
@@ -499,9 +745,10 @@ private fun SettingsScreen() {
                 SettingLine("Manual workout action", "Skip break only")
                 SettingLine("Window behavior", "Pause when the app loses focus")
                 SettingLine("Storage", "Saved locally on this device")
+                SettingLine("Backup", "Email or share from Progress")
             }
         }
-        Text("PROJECT 365 · NATIVE EDITION · 3.0.0", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("PROJECT 365 · NATIVE EDITION · 3.1.0", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     }
 }
 

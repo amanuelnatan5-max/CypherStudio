@@ -12,8 +12,8 @@ android {
         applicationId = "com.project365"
         minSdk = 24
         targetSdk = 37
-        versionCode = 300
-        versionName = "3.0.0"
+        versionCode = 301
+        versionName = "3.1.0"
     }
 }
 

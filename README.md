@@ -1,32 +1,32 @@
-# PROJECT 365 — Native Edition v3
+# PROJECT 365 — Native Edition v3.1
 
-A Windows-first bodyweight workout companion built with Kotlin and Compose Multiplatform. The shared UI and workout rules also target Android through a separate native Android entry-point module.
+Windows-first bodyweight workout companion built with Kotlin and Compose Multiplatform.
 
-## What is in this first v3 source milestone
-
-- Native desktop window with normal Windows controls and taskbar behavior.
+## Included
+- Native Windows desktop app with the normal Windows title bar, taskbar and app controls.
 - F11 toggles full-screen; Escape exits full-screen.
-- Calendar, Workout, Progress, and Settings remain inside one application window.
-- The 2027 weekly schedule follows the supplied five-training-day / two-recovery-day plan.
-- Shared exercise catalogue covers calves, upper legs, forearms, biceps, triceps, abs, and chest.
-- Timed work sets advance automatically. There is no Complete Set button.
-- The only in-session action for shortening recovery is Skip Break.
-- The session pauses when the window loses focus or the user navigates away from Workout.
-- Completed workout dates persist locally on Windows and Android.
-- Each exercise family has its own smooth articulated 2D movement guide.
+- Calendar, Workout, Progress and Settings are tabs inside one application window.
+- 2027 weekly workout plan based on the supplied five-day/two-recovery-day schedule.
+- Shared catalog with all 17 requested bodyweight exercises and individual animated movement profiles.
+- Automatic timed work sets and recovery transitions. The only manual workout action is Skip Break.
+- Workout pauses when the app loses focus or you move to another tab; it resumes when you return to Workout.
+- Original synthesized motivational music and service-bell sound effects.
+- Short optional spoken cues using an available English voice, with independent music/coach toggles and volume controls.
+- Achievement milestones for first session, 7, 30, 100 and 261 completed sessions.
+- Monthly measurements: weight, chest, waist, arms, thighs and calves.
+- Local progress storage on Windows and Android.
+- Email/share backup action: Windows saves a JSON backup and opens the default email client; Android opens the system share chooser.
 
 ## Open in Android Studio
-
 1. Open Android Studio.
-2. Choose **Open** and select this repository folder.
-3. Allow Gradle sync to complete.
-4. Run the **composeApp** configuration on an Android device, or run the desktop Gradle task.
+2. Choose Open and select the repository root.
+3. Allow Gradle sync to finish.
+4. Run the androidApp target on an Android device, or run the desktop run task.
 
-Android Studio with Kotlin Multiplatform support is required. The CI build generates and commits the Gradle Wrapper on the first successful Windows build, so subsequent local builds can use gradlew.bat.
+The repository includes the Gradle Wrapper (gradlew.bat on Windows).
 
-## Build targets
-
-Windows desktop installer (from a terminal after the wrapper is available):
+## Build
+Windows installer:
 
     .\gradlew.bat :composeApp:packageReleaseDistributionForCurrentOS
 
@@ -34,20 +34,13 @@ Android release APK:
 
     .\gradlew.bat :androidApp:assembleRelease
 
-Artifacts are produced by the GitHub Actions workflow **PROJECT 365 v3 - Native multiplatform build**.
+GitHub Actions builds both platforms and uploads the Windows installer and Android APK as separate artifacts.
 
-## Technical stack
-
+## Stack
 - Kotlin Multiplatform 2.5.0
 - Compose Multiplatform 1.13.0
 - Android Gradle Plugin 9.4.1
 - Gradle 9.6
-- Windows x64 desktop and Android API 24+
+- Android API 37.1 / minimum API 24
 
-## Project principles
-
-- The workout screen is not a modal or a separate trapped window.
-- Full-screen is opt-in and temporary; the ordinary Windows taskbar and window controls remain available.
-- Timers advance automatically; rest can be skipped manually.
-- Local progress is persisted without a nutrition module.
-- Exercise artwork and audio are original PROJECT 365 assets, not copied from another workout app.
+All exercise artwork, music and audio effects are original PROJECT 365 content rather than copied from another workout app.
