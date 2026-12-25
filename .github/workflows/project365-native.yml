@@ -47,6 +47,14 @@ jobs:
           if (!(Test-Path (Join-Path $source 'Project365.Desktop.csproj'))) {
             throw 'The desktop project file was not found in the source archive.'
           }
+          Compress-Archive -Path (Join-Path $source '*') -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'PROJECT_365_Source_Snapshot.zip') -Force
+
+      - name: Upload temporary source snapshot for the workout-flow update
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROJECT_365_Source_Snapshot
+          path: PROJECT_365_Source_Snapshot.zip
+          retention-days: 3
 
       - name: Apply PROJECT 365 v2.1 motion and sound polish
         run: |
