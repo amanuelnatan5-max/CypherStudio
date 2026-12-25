@@ -119,3 +119,20 @@ The owner's PC is low-powered: Windows 10 Pro 64-bit, Intel i5-4300U (2 cores / 
 - Do not stop after analysis: implement, build, verify, and package.
 
 Start by inspecting the source and preserving the approved classic UI. Then work through the required functionality.
+
+## Critical GitHub source-of-truth requirement
+
+The initial handoff is an extracted source snapshot. Before making feature changes, put the complete extracted project under the repository path:
+
+`Project365Native/source/`
+
+Commit all actual source files, XAML, C#, HTML, CSS/JS assets, icons, manifests, and installer files as normal Git-tracked files. Do not leave the only editable source trapped in `source.b64.*` files or in a temporary Actions artifact.
+
+Update `.github/workflows/project365-native.yml` so that future builds use the committed `Project365Native/source/` directory directly:
+- Remove the step that reconstructs the source from `source.b64.*`.
+- Remove the v2.1/v2.2 patch-application steps after their changes have been incorporated into the committed source.
+- Keep the .NET 8 restore/publish, WebView2 bootstrapper handling, Inno Setup compilation, and installer artifact upload.
+- Ensure the workflow never reapplies kiosk mode, hides the taskbar, or injects the rejected vector redesign.
+- Keep the branch filter on `project365-classic-restore`.
+
+The deliverable must be a self-contained GitHub branch where Claude's edits are visible, reviewable, and reproducible from the committed source. Do not merely change the ZIP or an Actions-only temporary folder.
